@@ -1,0 +1,28 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+# Jupyter
+.ipynb_checkpoints/
+# Frontend
+node_modules/
+dist/
+# Données et modèles
+data/raw/
+data/processed/
+models/
+*.parquet
+*.db
+*.sqlite
+*.sqlite3
+*.pt
+*.pth
+*.safetensors
+# Informations confidentielles
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# Fichiers temporaires
+*.log
