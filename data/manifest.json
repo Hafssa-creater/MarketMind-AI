@@ -1,0 +1,29 @@
+{
+    "ESCI": {
+        "source": "https://github.com/amazon-science/esci-data",
+        "version": "main",
+        "commit": null,
+        "license": "Apache-2.0",
+        "notice": "https://github.com/amazon-science/esci-data/blob/main/NOTICE",
+        "acquisition_date": "2026-12-12",
+        "acquisition_method": "GitHub via Colab et Google Drive",
+        "seed": 42,
+        "category": "Toutes les catégories ESCI",
+        "split_policy": "Conserver les splits officiels",
+        "planned_locale": "us",
+        "files": {
+            "examples": {
+                "path": "data\\raw\\esci\\shopping_queries_dataset_examples.parquet",
+                "size_bytes": 51286808,
+                "rows": 2621288,
+                "sha256": "4a735b693b4a424a6fc67f5be6e4c811495c488bbf66d02a602d308b2744263a"
+            },
+            "products": {
+                "path": "data\\raw\\esci\\shopping_queries_dataset_products.parquet",
+                "size_bytes": 1108857465,
+                "rows": 1814924,
+                "sha256": "25124442d064d64b26f74082d6fa09438d679efc0c183cf28d19064a2b65a265"
+            }
+        }
+    }
+}
