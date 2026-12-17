@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import sys
+import tempfile
 from pathlib import Path
 from time import perf_counter
 
@@ -56,12 +57,58 @@ def pair_texts(frame):
     return queries, products
 
 
+def make_vectorizer():
+    """Configuration commune au test technique et au futur entraînement."""
+    return TfidfVectorizer(
+        tokenizer=str.split, token_pattern=None, lowercase=False,
+        ngram_range=(1, 2), min_df=2, max_features=3000, dtype=np.float32
+    )
+
+
 def pair_features(vectorizer, queries, products):
     # Même vocabulaire pour comparer requête et produit.
     q = vectorizer.transform(queries)
     p = vectorizer.transform(products)
     # Intersection lexicale pondérée par les scores TF-IDF.
     return hstack([q, p, q.multiply(p)], format="csr")
+
+
+def smoke_features():
+    """Exemples artificiels : vérifier les dimensions sans entraîner de classifieur."""
+    examples = pd.DataFrame({
+        "query": ["usb c charger", "wireless headphones", "usb c cable"],
+        "title": ["usb c fast charger", "wireless headphones", "usb c cable"],
+        "description": [None, "wireless headphones", None]
+    })
+    queries, products = pair_texts(examples)
+    vectorizer = make_vectorizer()
+    vectorizer.fit(pd.concat([queries, products], ignore_index=True))
+    dimension = len(vectorizer.vocabulary_)
+    features = pair_features(vectorizer, queries, products)
+    assert features.shape == (3, 3 * dimension)
+    assert np.isfinite(features.data).all()
+    assert features[:, 2 * dimension:].nnz > 0
+
+    # Une transformation ultérieure ne doit pas modifier le vocabulaire.
+    vocabulary = dict(vectorizer.vocabulary_)
+    unseen = pair_features(vectorizer, ["zzunseenword"], ["usb c charger"])
+    assert unseen.shape == (1, 3 * dimension)
+    assert unseen[:, :dimension].nnz == 0
+    assert vectorizer.vocabulary_ == vocabulary
+
+    # Rechargement temporaire du vectoriseur uniquement.
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "vectorizer.joblib"
+        joblib.dump(vectorizer, path)
+        restored = joblib.load(path)
+        assert (pair_features(restored, queries, products) != features).nnz == 0
+
+    print("Vocabulaire synthétique :", dimension)
+    print("Matrice des paires :", features.shape)
+    print("Descriptions manquantes et croisement lexical : OK")
+    print("Mot inconnu et vocabulaire inchangé : OK")
+    print("Sauvegarde/rechargement TF-IDF : OK")
+    print("Aucun classifieur entraîné, aucun résultat académique produit.")
 
 
 def evaluate(model, X, y):
@@ -85,10 +132,7 @@ def train_baselines(data, digest, go_ref):
     q_val, p_val = pair_texts(val)
 
     # Le vocabulaire et les poids IDF sont appris uniquement sur train.
-    vectorizer = TfidfVectorizer(
-        tokenizer=str.split, token_pattern=None, lowercase=False,
-        ngram_range=(1, 2), min_df=2, max_features=3000, dtype=np.float32
-    )
+    vectorizer = make_vectorizer()
     vectorizer.fit(pd.concat([q_train, p_train], ignore_index=True))
     X_train = pair_features(vectorizer, q_train, p_train)
     X_val = pair_features(vectorizer, q_val, p_val)
@@ -148,11 +192,16 @@ def train_baselines(data, digest, go_ref):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--train", action="store_true", help="Après GO commun uniquement")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--train", action="store_true", help="Après GO commun uniquement")
+    mode.add_argument("--smoke", action="store_true", help="Test TF-IDF sur exemples artificiels")
     parser.add_argument("--go-ref", help="Référence du GO commun effectivement validé")
     args = parser.parse_args()
     if args.train and not args.go_ref:
         parser.error("Entraînement interdit sans référence au GO commun.")
+    if args.smoke:
+        smoke_features()
+        sys.exit(0)
     data, digest = load_b1()
     print("B1 et empreinte : OK")
     print(data["split"].value_counts())
