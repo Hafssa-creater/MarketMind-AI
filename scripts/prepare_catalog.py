@@ -12,6 +12,8 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 
 import pandas as pd
+import pyarrow.parquet as pq
+from huggingface_hub import HfApi, HfFileSystem
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data/processed"
@@ -19,6 +21,9 @@ BASE = "https://mcauleylab.ucsd.edu/public_datasets/data/amazon_2023/raw"
 URL_META = BASE + "/meta_categories/meta_Electronics.jsonl.gz"
 URL_REVIEWS = BASE + "/review_categories/Electronics.jsonl.gz"
 SEED = 42
+HF_REPO = "McAuley-Lab/Amazon-Reviews-2023"
+HF_META = "raw_meta_Electronics"
+HF_REVIEWS = "raw_review_Electronics"
 
 
 def clean(value):
@@ -39,10 +44,72 @@ def number(value):
 
 def json_field(value):
     # Types Parquet stables, objets/listes conservés en JSON.
-    return json.dumps(value, ensure_ascii=False, sort_keys=True) if value is not None else None
+    if value is None:
+        return None
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except (ValueError, TypeError):
+            pass
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, default=str)
+
+
+def hf_sources():
+    # Fixer la révision commune avant la lecture des deux configurations.
+    api = HfApi()
+    revision = api.dataset_info(HF_REPO).sha
+    if not revision:
+        raise RuntimeError("Révision Hugging Face introuvable.")
+    files = api.list_repo_files(HF_REPO, repo_type="dataset", revision=revision)
+    sources = {}
+    for config in (HF_META, HF_REVIEWS):
+        parts = sorted(p for p in files if p.startswith(config + "/") and p.endswith(".parquet"))
+        if not parts:
+            raise RuntimeError("Aucun fichier Parquet trouvé pour " + config)
+        sources[config] = [f"datasets/{HF_REPO}@{revision}/{p}" for p in parts]
+        print(config, ":", len(parts), "fichiers Parquet", flush=True)
+    print("Révision Hugging Face :", revision, flush=True)
+    return revision, sources
+
+
+def parquet_rows(paths, limit, stats):
+    # Accès distant par plages d'octets ; lots bornés en mémoire.
+    fs = HfFileSystem()
+    digest = hashlib.sha256()
+    stats.update({"format": "parquet", "lines": 0, "line_limit": limit,
+                  "canonical_row_bytes": 0, "files_read": []})
+    for path in paths:
+        if stats["lines"] >= limit:
+            break
+        print("Lecture :", path.rsplit("/", 1)[-1], flush=True)
+        with fs.open(path, "rb", block_size=4 * 1024 * 1024) as stream:
+            parquet = pq.ParquetFile(stream)
+            stats["files_read"].append({"path": path, "rows": parquet.metadata.num_rows})
+            for batch in parquet.iter_batches(batch_size=2048):
+                for row in batch.to_pylist():
+                    if "parent_asin" not in row:
+                        raise ValueError("Schéma source inattendu : parent_asin absent.")
+                    if stats["lines"] == 0:
+                        stats["first_record_fields"] = sorted(row)
+                    serialized = (json.dumps(row, sort_keys=True, ensure_ascii=False, default=str) + "\n").encode("utf-8")
+                    digest.update(serialized)
+                    stats["canonical_row_bytes"] += len(serialized)
+                    stats["lines"] += 1
+                    if stats["lines"] % 25000 == 0:
+                        print("Lignes lues :", stats["lines"], flush=True)
+                    yield row
+                    if stats["lines"] >= limit:
+                        break
+                if stats["lines"] >= limit:
+                    break
+    stats["prefix_sha256"] = digest.hexdigest()
+    stats["hash_definition"] = "JSON canonique UTF-8 des lignes Parquet effectivement lues"
 
 
 def source_lines(source, limit, stats):
+    if isinstance(source, list):
+        yield from parquet_rows(source, limit, stats)
+        return
     # Lecture d'un préfixe borné, sans télécharger le fichier complet.
     digest = hashlib.sha256()
     if source.startswith("https://"):
@@ -111,9 +178,12 @@ def review(record, pid):
     if stamp is None:
         stamp = record.get("sort_timestamp")
     numeric_stamp = number(stamp)
-    date = pd.NaT if numeric_stamp is None else pd.to_datetime(
-        numeric_stamp, unit="ms" if abs(numeric_stamp) >= 1e11 else "s", utc=True, errors="coerce"
-    )
+    if isinstance(stamp, datetime):
+        date = pd.to_datetime(stamp, utc=True, errors="coerce")
+    else:
+        date = pd.NaT if numeric_stamp is None else pd.to_datetime(
+            numeric_stamp, unit="ms" if abs(numeric_stamp) >= 1e11 else "s", utc=True, errors="coerce"
+        )
     title = clean(record.get("title"))
     # Identifiant déterministe sans conserver l'identifiant utilisateur.
     key = json.dumps([pid, normalize(text), normalize(title), str(date), rating], ensure_ascii=False)
@@ -139,11 +209,17 @@ def main(args):
     if b2_path.exists():
         b2_ids = set(pd.read_parquet(b2_path, columns=["product_id"])["product_id"].map(normalize))
 
+    revision = None
+    meta_source, review_source = args.meta, args.reviews
+    if meta_source is None:
+        revision, sources = hf_sources()
+        meta_source, review_source = sources[HF_META], sources[HF_REVIEWS]
+
     meta_stats, review_stats = {}, {}
     products = {}
     exclusions = Counter()
     print("Lecture des métadonnées Electronics...", flush=True)
-    for raw in source_lines(args.meta, args.meta_lines, meta_stats):
+    for raw in source_lines(meta_source, args.meta_lines, meta_stats):
         pid = clean(raw.get("parent_asin"))
         title = clean(raw.get("title"))
         if not pid or not title:
@@ -167,7 +243,7 @@ def main(args):
     seen = defaultdict(set)
     variant_overlap = set()
     print("Lecture des avis Electronics...", flush=True)
-    for raw in source_lines(args.reviews, args.review_lines, review_stats):
+    for raw in source_lines(review_source, args.review_lines, review_stats):
         pid = clean(raw.get("parent_asin"))
         if pid not in products:
             continue
@@ -227,7 +303,9 @@ def main(args):
                              "missing": {k: int(v) for k, v in frame.isna().sum().items()}}
     manifest["A_pilot"] = {
         "source": "Amazon Reviews 2023 (McAuley Lab)", "category": "Electronics",
-        "urls": {"meta": URL_META, "reviews": URL_REVIEWS},
+        "urls": {"meta": args.meta or f"https://huggingface.co/datasets/{HF_REPO}/tree/{revision}/{HF_META}",
+                 "reviews": args.reviews or f"https://huggingface.co/datasets/{HF_REPO}/tree/{revision}/{HF_REVIEWS}"},
+        "source_revision": revision,
         "acquired_at": datetime.now(timezone.utc).isoformat(),
         "authorization_reference": args.authorization_ref,
         "rights": "Usage académique déclaré autorisé par le binôme; aucune redistribution présumée.",
@@ -251,15 +329,23 @@ def main(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--authorization-ref", required=True,
+    parser.add_argument("--check-source", action="store_true", help="Vérifier uniquement la liste des fichiers publics")
+    parser.add_argument("--authorization-ref",
                         help="Référence réelle de l'autorisation d'usage académique")
-    parser.add_argument("--meta", default=URL_META, help="URL officielle ou fichier local .jsonl.gz")
-    parser.add_argument("--reviews", default=URL_REVIEWS, help="URL officielle ou fichier local .jsonl.gz")
+    parser.add_argument("--meta", help="Alternative : URL ou fichier local .jsonl.gz")
+    parser.add_argument("--reviews", help="Alternative : URL ou fichier local .jsonl.gz")
     parser.add_argument("--meta-lines", type=int, default=100000)
     parser.add_argument("--review-lines", type=int, default=500000)
     parser.add_argument("--allow-image-urls", action="store_true",
                         help="Seulement si l'utilisation des images est également autorisée")
     args = parser.parse_args()
-    if min(args.meta_lines, args.review_lines) <= 0 or not args.authorization_ref.strip():
-        parser.error("Limites positives et autorisation documentée requises.")
+    if args.check_source:
+        hf_sources()
+        print("Source Parquet localisée ; aucune donnée de produit ou avis lue.")
+        raise SystemExit(0)
+    if bool(args.meta) != bool(args.reviews):
+        parser.error("Fournir les deux sources alternatives ou aucune.")
+    reference = (args.authorization_ref or "").strip()
+    if min(args.meta_lines, args.review_lines) <= 0 or not reference or reference.upper() == "REFERENCE_AUTORISATION":
+        parser.error("Limites positives et référence réelle de l’autorisation académique requises.")
     main(args)
