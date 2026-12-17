@@ -68,5 +68,48 @@
             "val/test": 0
         },
         "missing_descriptions": 1146
+    },
+    "B1": {
+        "source": "ESCI",
+        "path": "data/processed/relevance_B1.parquet",
+        "seed": 42,
+        "target_pairs": 30000,
+        "rows": 30010,
+        "size_bytes": 9012610,
+        "sha256": "23bb8cc49650f08df64567f341a92e3b4647844031e1c6a3da138d6abd3b4e2a",
+        "splits": {
+            "train": 18006,
+            "test": 7504,
+            "val": 4500
+        },
+        "classes_by_split": {
+            "train": {
+                "E": 12149,
+                "S": 3847,
+                "C": 317,
+                "I": 1693
+            },
+            "val": {
+                "E": 2986,
+                "S": 875,
+                "C": 148,
+                "I": 491
+            },
+            "test": {
+                "E": 4896,
+                "S": 1674,
+                "C": 164,
+                "I": 770
+            }
+        },
+        "excluded_train_pairs": 3,
+        "split_policy": "Test officiel conservé; exclusion des groupes train en recouvrement; validation par groupes normalisés (20%); échantillonnage aléatoire par groupes complets sans rééquilibrage du test",
+        "query_overlap": 0,
+        "product_overlap": {
+            "train/val": 100,
+            "train/test": 159,
+            "val/test": 43
+        },
+        "missing_descriptions": 15269
     }
 }
