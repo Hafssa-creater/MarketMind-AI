@@ -55,21 +55,38 @@ def json_field(value):
 
 
 def hf_sources():
-    # Fixer la révision commune avant la lecture des deux configurations.
+    # Lister chaque dossier directement, sans parcourir tout le dépôt.
     api = HfApi()
-    revision = api.dataset_info(HF_REPO).sha
-    if not revision:
-        raise RuntimeError("Révision Hugging Face introuvable.")
-    files = api.list_repo_files(HF_REPO, repo_type="dataset", revision=revision)
-    sources = {}
-    for config in (HF_META, HF_REVIEWS):
-        parts = sorted(p for p in files if p.startswith(config + "/") and p.endswith(".parquet"))
-        if not parts:
-            raise RuntimeError("Aucun fichier Parquet trouvé pour " + config)
-        sources[config] = [f"datasets/{HF_REPO}@{revision}/{p}" for p in parts]
-        print(config, ":", len(parts), "fichiers Parquet", flush=True)
-    print("Révision Hugging Face :", revision, flush=True)
-    return revision, sources
+    current = api.dataset_info(HF_REPO).sha
+    known = "758b2e8f09ca2239eeac8fb9cd9ea83d19785f7a"
+    revisions = list(dict.fromkeys(rev for rev in (current, known) if rev))
+    failures = []
+    for revision in revisions:
+        sources = {}
+        print("Vérification de la révision :", revision, flush=True)
+        for config in (HF_META, HF_REVIEWS):
+            try:
+                entries = api.list_repo_tree(
+                    repo_id=HF_REPO, repo_type="dataset", revision=revision,
+                    path_in_repo=config, recursive=False
+                )
+                parts = sorted(entry.path for entry in entries
+                               if entry.path.endswith(".parquet"))
+            except Exception as exc:
+                # Uniquement une absence de dossier/révision justifie un repli.
+                status = getattr(getattr(exc, "response", None), "status_code", None)
+                if status != 404:
+                    raise
+                parts = []
+            print(config, ":", len(parts), "fichiers Parquet", flush=True)
+            if not parts:
+                failures.append(f"{revision}: {config} absent")
+                break
+            sources[config] = [f"datasets/{HF_REPO}@{revision}/{p}" for p in parts]
+        if len(sources) == 2:
+            print("Révision Hugging Face retenue :", revision, flush=True)
+            return revision, sources
+    raise RuntimeError("Aucune révision commune trouvée : " + "; ".join(failures))
 
 
 def parquet_rows(paths, limit, stats):
