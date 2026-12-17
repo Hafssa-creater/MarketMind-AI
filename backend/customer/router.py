@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from backend.common.catalog import ROOT, catalog_frame, connect_catalog
 from backend.customer.search import SearchIndex, ranks, METHODS
+from backend.customer.services import recommend, insights
 
 router = APIRouter(prefix="/api", tags=["Customer"])
 logger = logging.getLogger(__name__)
@@ -129,6 +130,7 @@ def search(request: SearchRequest):
                     raise RuntimeError("Catalogue et index désynchronisés ; redémarrer le serveur.")
                 item = dict(row)
                 item.update({"score": float(scores[request.method][position]),
+                             "retrieval_score": float(scores[request.method][position]),
                              "predicted_label": model.config.id2label[label],
                              "model_confidence": float(confidence)})
                 items.append(item)
@@ -140,3 +142,77 @@ def search(request: SearchRequest):
     except Exception as exc:
         logger.exception("Recherche indisponible")
         raise HTTPException(503, "Recherche indisponible : vérifier les modèles et données locales.") from exc
+
+
+class RecommendationsRequest(BaseModel):
+    favorite_ids: list[str] = Field(default_factory=list, max_length=100)
+    limit: int = Field(default=6, ge=1, le=100)
+
+
+class CompareRequest(BaseModel):
+    product_ids: list[str] = Field(min_length=2, max_length=3)
+
+    @field_validator("product_ids")
+    @classmethod
+    def distinct_ids(cls, values):
+        if len(set(values)) != len(values):
+            raise ValueError("Choisir des produits distincts.")
+        return values
+
+
+def fetch_product(db, product_id):
+    row = db.execute("SELECT * FROM products WHERE product_id = ?", (product_id,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "Produit introuvable.")
+    return dict(row)
+
+
+@router.post("/recommendations")
+def recommendations(request: RecommendationsRequest):
+    if not request.favorite_ids:
+        return {"items": [], "message": "Ajoutez des favoris pour obtenir des recommandations."}
+    try:
+        with _model_lock:
+            index, _, _, _ = load_models()
+            ids = list(dict.fromkeys(request.favorite_ids))
+            selected, message = recommend(index, ids, request.limit)
+        with closing(get_connection()) as db:
+            items = []
+            for pid, score in selected:
+                item = fetch_product(db, pid)
+                item["similarity"] = score
+                items.append(item)
+        return {"items": items, "message": message, "method": "SBERT favorite profile"}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Recommandations indisponibles")
+        raise HTTPException(503, "Recommandations indisponibles.") from exc
+
+
+@router.get("/products/{product_id}/complements")
+def complements(product_id: str):
+    with closing(get_connection()) as db:
+        fetch_product(db, product_id)
+    # Datafiniti n'offre pas de preuve de co-achat. Le modèle C n'est pas fiable.
+    # Ne pas transformer une proximité sémantique en relation de complémentarité.
+    return {"product_id": product_id, "items": [], "available": False,
+            "message": "Aucune complémentarité vérifiée disponible dans ce catalogue."}
+
+
+@router.post("/compare")
+def compare(request: CompareRequest):
+    with closing(get_connection()) as db:
+        items = [fetch_product(db, pid) for pid in request.product_ids]
+    return {"items": items, "price_note": "Prix historiques en USD si disponibles ; sinon non renseigné."}
+
+
+@router.get("/products/{product_id}/insights")
+def product_insights(product_id: str):
+    with closing(get_connection()) as db:
+        fetch_product(db, product_id)
+    try:
+        return insights(product_id)
+    except Exception as exc:
+        logger.exception("Insights indisponibles")
+        raise HTTPException(503, "Insights indisponibles : vérifier les avis ou le fichier Seller.") from exc
