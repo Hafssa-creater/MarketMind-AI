@@ -193,12 +193,12 @@ def train_baselines(data, digest, go_ref):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--train", action="store_true", help="Après GO commun uniquement")
+    mode.add_argument("--train", action="store_true", help="Après validation du périmètre B1")
     mode.add_argument("--smoke", action="store_true", help="Test TF-IDF sur exemples artificiels")
-    parser.add_argument("--go-ref", help="Référence du GO commun effectivement validé")
+    parser.add_argument("--go-ref", help="Référence de la décision GO applicable au corpus B1")
     args = parser.parse_args()
     if args.train and not args.go_ref:
-        parser.error("Entraînement interdit sans référence au GO commun.")
+        parser.error("Entraînement interdit sans référence à une décision GO documentée.")
     if args.smoke:
         smoke_features()
         sys.exit(0)
