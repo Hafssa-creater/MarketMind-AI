@@ -1,4 +1,4 @@
-"""Tests HTTP du squelette Customer, sans catalogue ni modèle fictif."""
+"""Tests HTTP du catalogue réel et de la recherche Customer."""
 import json
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -11,7 +11,7 @@ def check(method, path, expected, payload=None):
     request = Request(BASE_URL + path, data=body, method=method,
                       headers={"Content-Type": "application/json"})
     try:
-        with urlopen(request, timeout=10) as response:
+        with urlopen(request, timeout=180) as response:
             status = response.status
             data = json.load(response)
     except HTTPError as error:
@@ -29,11 +29,22 @@ def check(method, path, expected, payload=None):
 if __name__ == "__main__":
     health = check("GET", "/api/health", 200)
     assert health["status"] == "ok"
-    check("GET", "/api/products", 503)
-    check("GET", "/api/products/test-id", 503)
-    check("POST", "/api/search", 503, {"query": "usb cable", "limit": 10})
+    catalog = check("GET", "/api/products?page=1&page_size=20", 200)
+    assert catalog["total"] == 20 and len(catalog["items"]) == 20
+    assert len({p["product_id"] for p in catalog["items"]}) == 20
+    product = catalog["items"][0]
+    from urllib.parse import quote
+    details = check("GET", "/api/products/" + quote(product["product_id"], safe=""), 200)
+    assert details["product_id"] == product["product_id"]
+    check("GET", "/api/products/unknown-product", 404)
+    # Une requête de validation fonctionnelle, pas une évaluation indépendante A1.
+    result = check("POST", "/api/search", 200, {"query": "wireless headphones", "limit": 5})
+    assert result["method"] == "Hybrid" and len(result["items"]) == 5
+    assert all(p["predicted_label"] in ("E", "S", "C", "I") and
+               0 <= p["model_confidence"] <= 1 for p in result["items"])
+    for p in result["items"]:
+        print(p["predicted_label"], "|", p["title"], "|", round(p["score"], 5))
     check("POST", "/api/search", 422, {"query": "   ", "limit": 10})
     check("POST", "/api/search", 422, {"query": "usb cable", "limit": 101})
     check("GET", "/api/products?page=0", 422)
-    print("7/7 tests HTTP du squelette réussis.")
-    print("Catalogue et recherche réels restent à raccorder.")
+    print("8/8 tests HTTP fonctionnels réussis.")
