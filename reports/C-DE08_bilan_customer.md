@@ -44,3 +44,17 @@ Depuis la racine, environnement .venv actif, données brutes ESCI disponibles :
 - Initialiser et tester le frontend commun sans désactiver TLS ; confirmer ELMo isolé et couverture académique avec le professeur.
 - Harmoniser les dépendances et le setup, vérifier les éventuelles modifications locales sauvegardées dans un stash avant intégration.
 - Publier le bilan commun GO/NO-GO dans la discussion 00. Aucun entraînement NLP ni fonctionnalité F01–F08 ne sont déclarés réalisés à ce stade.
+
+## Complément — C2 à C4 (17 décembre 2026)
+Résultats des sorties PowerShell communiquées par Hafssa, sans réexécution des tests.
+
+| Bloc | Fichiers / commits | Résultat |
+|---|---|---|
+| C2 | backend/customer/text.py (348e1e0, e1e3b06) | Normalisation, stopwords, stemming et lemmatisation WordNet/POS testés ; négation et chiffres conservés dans l'exemple B1. |
+| C2 | scripts/train_customer_baselines.py (e005073, da8d4e0) | Empreinte et splits B1 vérifiés ; test TF-IDF synthétique : 9 termes, 3 paires, matrice (3, 27), mots inconnus et rechargement OK. LR/SVM/RF préparés mais non entraînés. |
+| C3 | backend/customer/router.py, backend/main.py, frontend/src/customer/CustomerPage.jsx (e5e54ac), scripts/check_customer_api.py (616494d) | Swagger disponible et 7/7 tests HTTP du squelette réussis (200, 422, 503 attendus). Catalogue et recherche non raccordés, frontend non compilé. |
+| C4 | scripts/check_customer_embeddings.py (4ac5f9b) | FastText (32,), Doc2Vec (32,), SBERT (2,384), DistilBERT (1,14,768) ; tests techniques réussis. CUDA détecté ; inférence préentraînée effectuée sur CPU. |
+
+Gensim : 0,04 s sur exemples artificiels. SBERT : chargement et encodage 3,55 s ; DistilBERT : 209,91 s, téléchargement inclus. Ces durées ne sont pas des mesures comparables de performance sur B1. Avertissements HF Hub (requêtes non authentifiées, cache Windows sans symlinks, poids de tête MLM non utilisés lors du chargement de l'encodeur) non bloquants pour ce test.
+
+Le GO commun reste non confirmé. Les tests techniques ne démontrent ni les performances ESCI ni l'achèvement de F01–F08. Priorité après GO : exécuter la baseline C2 sur B1, documenter les métriques et erreurs dans le notebook 01, puis réaliser les expériences C4 sur des splits comparables. Aucun nouveau script de vérification nécessaire à ce stade.
