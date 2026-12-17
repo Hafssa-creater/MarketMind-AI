@@ -1,115 +1,206 @@
 {
-    "ESCI": {
-        "source": "https://github.com/amazon-science/esci-data",
-        "version": "main",
-        "commit": null,
-        "license": "Apache-2.0",
-        "notice": "https://github.com/amazon-science/esci-data/blob/main/NOTICE",
-        "acquisition_date": "2026-12-12",
-        "acquisition_method": "GitHub via Colab et Google Drive",
-        "seed": 42,
-        "category": "Toutes les catégories ESCI",
-        "split_policy": "Conserver les splits officiels",
-        "planned_locale": "us",
-        "files": {
-            "examples": {
-                "path": "data\\raw\\esci\\shopping_queries_dataset_examples.parquet",
-                "size_bytes": 51286808,
-                "rows": 2621288,
-                "sha256": "4a735b693b4a424a6fc67f5be6e4c811495c488bbf66d02a602d308b2744263a"
-            },
-            "products": {
-                "path": "data\\raw\\esci\\shopping_queries_dataset_products.parquet",
-                "size_bytes": 1108857465,
-                "rows": 1814924,
-                "sha256": "25124442d064d64b26f74082d6fa09438d679efc0c183cf28d19064a2b65a265"
-            }
-        }
-    },
-    "B1_pilot": {
-        "source": "ESCI",
-        "path": "data/processed/relevance_B1_pilot.parquet",
-        "seed": 42,
-        "target_pairs": 2000,
-        "rows": 2035,
-        "size_bytes": 598494,
-        "sha256": "dca8a86cd1fee6ef24cbc95dd7eaff3de348fbda47e2e65274013774b619c953",
-        "splits": {
-            "train": 1220,
-            "test": 500,
-            "val": 315
-        },
-        "classes_by_split": {
-            "train": {
-                "E": 793,
-                "S": 274,
-                "C": 30,
-                "I": 123
-            },
-            "val": {
-                "E": 189,
-                "S": 72,
-                "C": 8,
-                "I": 46
-            },
-            "test": {
-                "E": 327,
-                "S": 97,
-                "C": 27,
-                "I": 49
-            }
-        },
-        "excluded_train_pairs": 3,
-        "split_policy": "Test officiel conservé; exclusion des groupes train en recouvrement; validation par groupes normalisés (20%); échantillonnage aléatoire par groupes complets sans rééquilibrage du test",
-        "query_overlap": 0,
-        "product_overlap": {
-            "train/val": 0,
-            "train/test": 0,
-            "val/test": 0
-        },
-        "missing_descriptions": 1146
-    },
-    "B1": {
-        "source": "ESCI",
-        "path": "data/processed/relevance_B1.parquet",
-        "seed": 42,
-        "target_pairs": 30000,
-        "rows": 30010,
-        "size_bytes": 9012610,
-        "sha256": "23bb8cc49650f08df64567f341a92e3b4647844031e1c6a3da138d6abd3b4e2a",
-        "splits": {
-            "train": 18006,
-            "test": 7504,
-            "val": 4500
-        },
-        "classes_by_split": {
-            "train": {
-                "E": 12149,
-                "S": 3847,
-                "C": 317,
-                "I": 1693
-            },
-            "val": {
-                "E": 2986,
-                "S": 875,
-                "C": 148,
-                "I": 491
-            },
-            "test": {
-                "E": 4896,
-                "S": 1674,
-                "C": 164,
-                "I": 770
-            }
-        },
-        "excluded_train_pairs": 3,
-        "split_policy": "Test officiel conservé; exclusion des groupes train en recouvrement; validation par groupes normalisés (20%); échantillonnage aléatoire par groupes complets sans rééquilibrage du test",
-        "query_overlap": 0,
-        "product_overlap": {
-            "train/val": 100,
-            "train/test": 159,
-            "val/test": 43
-        },
-        "missing_descriptions": 15269
+  "ESCI": {
+    "source": "https://github.com/amazon-science/esci-data",
+    "version": "main",
+    "commit": null,
+    "license": "Apache-2.0",
+    "notice": "https://github.com/amazon-science/esci-data/blob/main/NOTICE",
+    "acquisition_date": "2026-12-12",
+    "acquisition_method": "GitHub via Colab et Google Drive",
+    "seed": 42,
+    "category": "Toutes les catégories ESCI",
+    "split_policy": "Conserver les splits officiels",
+    "planned_locale": "us",
+    "files": {
+      "examples": {
+        "path": "data\\raw\\esci\\shopping_queries_dataset_examples.parquet",
+        "size_bytes": 51286808,
+        "rows": 2621288,
+        "sha256": "4a735b693b4a424a6fc67f5be6e4c811495c488bbf66d02a602d308b2744263a"
+      },
+      "products": {
+        "path": "data\\raw\\esci\\shopping_queries_dataset_products.parquet",
+        "size_bytes": 1108857465,
+        "rows": 1814924,
+        "sha256": "25124442d064d64b26f74082d6fa09438d679efc0c183cf28d19064a2b65a265"
+      }
     }
+  },
+  "B1_pilot": {
+    "source": "ESCI",
+    "path": "data/processed/relevance_B1_pilot.parquet",
+    "seed": 42,
+    "target_pairs": 2000,
+    "rows": 2035,
+    "size_bytes": 598494,
+    "sha256": "dca8a86cd1fee6ef24cbc95dd7eaff3de348fbda47e2e65274013774b619c953",
+    "splits": {
+      "train": 1220,
+      "test": 500,
+      "val": 315
+    },
+    "classes_by_split": {
+      "train": {
+        "E": 793,
+        "S": 274,
+        "C": 30,
+        "I": 123
+      },
+      "val": {
+        "E": 189,
+        "S": 72,
+        "C": 8,
+        "I": 46
+      },
+      "test": {
+        "E": 327,
+        "S": 97,
+        "C": 27,
+        "I": 49
+      }
+    },
+    "excluded_train_pairs": 3,
+    "split_policy": "Test officiel conservé; exclusion des groupes train en recouvrement; validation par groupes normalisés (20%); échantillonnage aléatoire par groupes complets sans rééquilibrage du test",
+    "query_overlap": 0,
+    "product_overlap": {
+      "train/val": 0,
+      "train/test": 0,
+      "val/test": 0
+    },
+    "missing_descriptions": 1146
+  },
+  "B1": {
+    "source": "ESCI",
+    "path": "data/processed/relevance_B1.parquet",
+    "seed": 42,
+    "target_pairs": 30000,
+    "rows": 30010,
+    "size_bytes": 9012610,
+    "sha256": "23bb8cc49650f08df64567f341a92e3b4647844031e1c6a3da138d6abd3b4e2a",
+    "splits": {
+      "train": 18006,
+      "test": 7504,
+      "val": 4500
+    },
+    "classes_by_split": {
+      "train": {
+        "E": 12149,
+        "S": 3847,
+        "C": 317,
+        "I": 1693
+      },
+      "val": {
+        "E": 2986,
+        "S": 875,
+        "C": 148,
+        "I": 491
+      },
+      "test": {
+        "E": 4896,
+        "S": 1674,
+        "C": 164,
+        "I": 770
+      }
+    },
+    "excluded_train_pairs": 3,
+    "split_policy": "Test officiel conservé; exclusion des groupes train en recouvrement; validation par groupes normalisés (20%); échantillonnage aléatoire par groupes complets sans rééquilibrage du test",
+    "query_overlap": 0,
+    "product_overlap": {
+      "train/val": 100,
+      "train/test": 159,
+      "val/test": 43
+    },
+    "missing_descriptions": 15269
+  },
+  "datafiniti_fallback": {
+    "source": "https://www.kaggle.com/datasets/datafiniti/amazon-and-best-buy-electronics",
+    "publisher": "Datafiniti",
+    "license": "CC BY-NC-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "source_file": "DatafinitiElectronicsProductData.csv",
+    "source_sha256": "2bb2df03dbb6ba78bc2aa075372bce72d4211b781f7cbbfbbd813f91f8123987",
+    "source_size_bytes": 61999952,
+    "prepared_at": "2026-12-17T22:48:10.509667+00:00",
+    "seed": 42,
+    "source_category": "Electronics",
+    "b1_sha256": "23bb8cc49650f08df64567f341a92e3b4647844031e1c6a3da138d6abd3b4e2a",
+    "excluded_B1_ids": 0,
+    "excluded_ambiguous_ids": 0,
+    "excluded_conflicting_texts": 8,
+    "split": "A 40% des groupes, B2 60%; B2 train/val/test par produit",
+    "product_id": "df: + identifiant Datafiniti natif (adaptation V2)",
+    "catalog_rating": "Moyenne et nombre des avis A retenus, non note globale du marchand",
+    "exports": {
+      "catalog_A.parquet": {
+        "path": "data/processed/catalog_A.parquet",
+        "rows": 20,
+        "sha256": "78e75cbdade7aae1445845ad6cf18e0ba228580de735258f8f561f261f42d8eb",
+        "size_bytes": 10844,
+        "missing": {
+          "product_id": 0,
+          "title": 0,
+          "description": 20,
+          "features": 20,
+          "category": 0,
+          "price": 20,
+          "currency": 20,
+          "image_url": 20,
+          "details": 0,
+          "average_rating": 0,
+          "rating_number": 0,
+          "store": 20,
+          "bought_together": 20
+        }
+      },
+      "reviews_A.parquet": {
+        "path": "data/processed/reviews_A.parquet",
+        "rows": 3045,
+        "sha256": "96114eb34595c27eb11aa1a630355d1a4a04f731eb66537e321dc6ec2124bdb6",
+        "size_bytes": 639842,
+        "missing": {
+          "review_id": 0,
+          "product_id": 0,
+          "text": 0,
+          "review_title": 4,
+          "timestamp": 0,
+          "rating": 0,
+          "verified_purchase": 3045
+        }
+      },
+      "sentiment_B2.parquet": {
+        "path": "data/processed/sentiment_B2.parquet",
+        "rows": 4035,
+        "sha256": "584ad8443e03cafd2237db4c8e978e417555bc68740653aa5e4da5725b37a4bc",
+        "size_bytes": 1035611,
+        "missing": {
+          "review_id": 0,
+          "product_id": 0,
+          "text": 0,
+          "label": 0,
+          "split": 0
+        }
+      }
+    },
+    "limitations": [
+      "Petit échantillon historique, non représentatif du marché.",
+      "Pas de descriptions, prix ou preuves de co-achat dans la source utilisée.",
+      "Images non reprises; identifiants auteurs non exportés.",
+      "Recouvrements sémantiques résiduels possibles.",
+      "Adaptation de source et de volume V2 à signaler au professeur."
+    ]
+  },
+  "B2": {
+    "source": "Datafiniti",
+    "path": "data/processed/sentiment_B2.parquet",
+    "rows": 4035,
+    "sha256": "584ad8443e03cafd2237db4c8e978e417555bc68740653aa5e4da5725b37a4bc",
+    "size_bytes": 1035611,
+    "missing": {
+      "review_id": 0,
+      "product_id": 0,
+      "text": 0,
+      "label": 0,
+      "split": 0
+    }
+  }
 }
