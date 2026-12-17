@@ -58,3 +58,12 @@ Résultats des sorties PowerShell communiquées par Hafssa, sans réexécution d
 Gensim : 0,04 s sur exemples artificiels. SBERT : chargement et encodage 3,55 s ; DistilBERT : 209,91 s, téléchargement inclus. Ces durées ne sont pas des mesures comparables de performance sur B1. Avertissements HF Hub (requêtes non authentifiées, cache Windows sans symlinks, poids de tête MLM non utilisés lors du chargement de l'encodeur) non bloquants pour ce test.
 
 Le GO commun reste non confirmé. Les tests techniques ne démontrent ni les performances ESCI ni l'achèvement de F01–F08. Priorité après GO : exécuter la baseline C2 sur B1, documenter les métriques et erreurs dans le notebook 01, puis réaliser les expériences C4 sur des splits comparables. Aucun nouveau script de vérification nécessaire à ce stade.
+
+## Adaptation de la coordination — 17 décembre 2026
+À la demande de Hafssa, poursuivre Customer Intelligence de manière autonome : la collègue travaille désormais dans un autre projet. Conserver les contrats V2 et la possibilité d'une intégration ultérieure.
+
+Décision de préparation individuelle : CUSTOMER-B1-LOCAL-20261217 (GO limité aux expérimentations B1). Cette décision ne constitue ni un GO commun, ni une validation du professeur. Elle adapte le séquencement V2 pour ne pas bloquer B1 en l'absence d'artefacts Seller. Justification : B1 réel et empreinte vérifiés, séparation des groupes de requêtes, prétraitement et TF-IDF testés, bibliothèques disponibles. Aucun corpus A utilisé pour ajuster les modèles. Sélection sur validation ; résultats de test à conserver sans réglage ultérieur.
+
+Hafssa préparera un catalogue pilote et des avis réels Reviews 2023 si les conditions d'utilisation académique sont confirmées, avec schémas V2, audit A/B et requêtes A1 authentiques avant évaluation indépendante. Pour F08, une synthèse extractive/statistique autonome sur les avis réels est envisagée si les artefacts Seller restent indisponibles ; elle ne sera pas présentée comme sortie d'un classifieur Seller. Les exigences académiques collectives, ELMo et la répartition du travail restent à confirmer auprès du professeur. Aucun résultat ni fonctionnalité supplémentaire n'est déclaré acquis.
+
+Prochaine action : lancer C2 avec python scripts/train_customer_baselines.py --train --go-ref CUSTOMER-B1-LOCAL-20261217 ; consigner les métriques réellement obtenues.
