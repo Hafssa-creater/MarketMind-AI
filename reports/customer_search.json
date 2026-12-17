@@ -1,0 +1,112 @@
+{
+  "go_reference": "CUSTOMER-B1-LOCAL-20261217",
+  "b1_sha256": "23bb8cc49650f08df64567f341a92e3b4647844031e1c6a3da138d6abd3b4e2a",
+  "seed": 42,
+  "scope": "B1, classement limité aux candidats annotés de chaque requête",
+  "gains": {
+    "E": 2,
+    "S": 1,
+    "C": 0,
+    "I": 0
+  },
+  "k": [
+    5,
+    10
+  ],
+  "rrf_k": 60,
+  "hybrid": "RRF(BM25, SBERT)",
+  "selection_metric": "ndcg@10",
+  "selected_by_validation": "Hybrid",
+  "validation": {
+    "queries": 231,
+    "evaluated_queries": 231,
+    "skipped_no_relevant": 0,
+    "indexed_products": 4475,
+    "index_seconds": 7.858926200016867,
+    "candidate_counts": {
+      "count": 231.0,
+      "mean": 19.48051948051948,
+      "std": 13.492294473652336,
+      "min": 8.0,
+      "25%": 16.0,
+      "50%": 16.0,
+      "75%": 16.0,
+      "max": 188.0
+    },
+    "methods": {
+      "BM25": {
+        "recall@5": 0.3253176716701537,
+        "ndcg@5": 0.8691426072183894,
+        "recall@10": 0.6136711789637704,
+        "ndcg@10": 0.8824396843384962
+      },
+      "TF-IDF": {
+        "recall@5": 0.3271284306691546,
+        "ndcg@5": 0.8445477682792879,
+        "recall@10": 0.6085983173345618,
+        "ndcg@10": 0.8582554531756222
+      },
+      "SBERT": {
+        "recall@5": 0.3317421795015879,
+        "ndcg@5": 0.8937127606225234,
+        "recall@10": 0.6193021943664657,
+        "ndcg@10": 0.9012214811822798
+      },
+      "Hybrid": {
+        "recall@5": 0.3353483536705327,
+        "ndcg@5": 0.8965807443609689,
+        "recall@10": 0.6178753824418184,
+        "ndcg@10": 0.9037792151962707
+      }
+    }
+  },
+  "test": {
+    "queries": 397,
+    "evaluated_queries": 397,
+    "skipped_no_relevant": 0,
+    "indexed_products": 7485,
+    "index_seconds": 12.519481299968902,
+    "candidate_counts": {
+      "count": 397.0,
+      "mean": 18.90176322418136,
+      "std": 8.61276489319265,
+      "min": 8.0,
+      "25%": 16.0,
+      "50%": 16.0,
+      "75%": 16.0,
+      "max": 68.0
+    },
+    "methods": {
+      "BM25": {
+        "recall@5": 0.3205459030551035,
+        "ndcg@5": 0.8602285393201495,
+        "recall@10": 0.6133474166558363,
+        "ndcg@10": 0.878760406588096
+      },
+      "TF-IDF": {
+        "recall@5": 0.306437194326631,
+        "ndcg@5": 0.8048368157005464,
+        "recall@10": 0.6008497565244668,
+        "ndcg@10": 0.8360339199205816
+      },
+      "SBERT": {
+        "recall@5": 0.3235872508149841,
+        "ndcg@5": 0.8658293825341007,
+        "recall@10": 0.6243309295439367,
+        "ndcg@10": 0.8876413375874073
+      },
+      "Hybrid": {
+        "recall@5": 0.32422116438473214,
+        "ndcg@5": 0.8738915892133758,
+        "recall@10": 0.6188397897733902,
+        "ndcg@10": 0.8893066776893293
+      }
+    }
+  },
+  "limitations": [
+    "Pas de mesure de rappel sur l'ensemble du catalogue A.",
+    "Les pools sans E/S sont exclus et comptés.",
+    "BM25 utilise les statistiques des métadonnées indexées par split, sans labels.",
+    "Le TF-IDF est celui ajusté sur train B1."
+  ]
+}
