@@ -3,7 +3,8 @@ import html
 import re
 import unicodedata
 
-from nltk.stem import SnowballStemmer
+from nltk import pos_tag
+from nltk.stem import SnowballStemmer, WordNetLemmatizer
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 
 
@@ -12,6 +13,7 @@ protected_words = {"no", "not", "nor", "never", "without", "with", "for",
                    "only", "except", "one", "two", "three"}
 stop_words = ENGLISH_STOP_WORDS - protected_words
 stemmer = SnowballStemmer("english")
+lemmatizer = WordNetLemmatizer()
 
 
 def normalize_text(text):
@@ -28,8 +30,27 @@ def tokenize_text(text):
     return re.findall(r"[^\W_]+(?:[-./][^\W_]+)*", normalize_text(text))
 
 
-def lexical_text(text, remove_stopwords=False, stem=False):
+def lemmatize_tokens(tokens):
+    """Lemmatisation anglaise guidée par la catégorie grammaticale."""
+    if not tokens:
+        return []
+    mapping = {"J": "a", "V": "v", "N": "n", "R": "r"}
+    # Identifier la catégorie avant la suppression éventuelle des stopwords.
+    tagged = pos_tag(tokens)
+    return [
+        lemmatizer.lemmatize(word, mapping.get(tag[0], "n"))
+        if word.isalpha() and word not in protected_words else word
+        for word, tag in tagged
+    ]
+
+
+def lexical_text(text, remove_stopwords=False, stem=False, lemmatize=False):
+    # Comparer les variantes séparément ; ne pas cumuler les deux méthodes.
+    if stem and lemmatize:
+        raise ValueError("Choisir stemming ou lemmatisation, pas les deux.")
     tokens = tokenize_text(text)
+    if lemmatize:
+        tokens = lemmatize_tokens(tokens)
     if remove_stopwords:
         tokens = [word for word in tokens if word not in stop_words]
     if stem:
