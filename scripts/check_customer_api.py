@@ -47,4 +47,19 @@ if __name__ == "__main__":
     check("POST", "/api/search", 422, {"query": "   ", "limit": 10})
     check("POST", "/api/search", 422, {"query": "usb cable", "limit": 101})
     check("GET", "/api/products?page=0", 422)
-    print("8/8 tests HTTP fonctionnels réussis.")
+    second = catalog["items"][1]
+    pid = product["product_id"]
+    encoded = quote(pid, safe="")
+    empty = check("POST", "/api/recommendations", 200, {"favorite_ids": []})
+    assert empty["items"] == []
+    reco = check("POST", "/api/recommendations", 200, {"favorite_ids": [pid], "limit": 5})
+    assert len(reco["items"]) == 5 and all(p["product_id"] != pid for p in reco["items"])
+    comparison = check("POST", "/api/compare", 200, {"product_ids": [pid, second["product_id"]]})
+    assert len(comparison["items"]) == 2
+    check("POST", "/api/compare", 422, {"product_ids": [pid, pid]})
+    complements = check("GET", "/api/products/" + encoded + "/complements", 200)
+    assert complements["items"] == [] and not complements["available"]
+    insights = check("GET", "/api/products/" + encoded + "/insights", 200)
+    assert insights["product_id"] == pid and insights["review_count"] > 0
+    print("Source des insights :", insights["source"])
+    print("14/14 tests HTTP fonctionnels réussis. F06 : état indisponible vérifié, pas de cross-selling positif validé.")
