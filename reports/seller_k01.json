@@ -1,0 +1,18 @@
+{
+  "source": "Datafiniti \u2022 Amazon and Best Buy Electronics",
+  "customer_commit": "a6237a7",
+  "seed": 42,
+  "sha256": {
+    "catalog_A.parquet": "78e75cbdade7aae1445845ad6cf18e0ba228580de735258f8f561f261f42d8eb",
+    "reviews_A.parquet": "96114eb34595c27eb11aa1a630355d1a4a04f731eb66537e321dc6ec2124bdb6",
+    "sentiment_B2.parquet": "584ad8443e03cafd2237db4c8e978e417555bc68740653aa5e4da5725b37a4bc",
+    "DatafinitiElectronicsProductData.csv": "2bb2df03dbb6ba78bc2aa075372bce72d4211b781f7cbbfbbd813f91f8123987"
+  },
+  "removed_B2": [
+    "2fef7659458cbb0fae72fca6c9ddcffbc9972359eeadf5a1a027fcc7c3709b65",
+    "f1d4a8aae0fba9c6bbf44fffa35f48b599234158f179b0dcf7dd44142157eaf3"
+  ],
+  "n_A2": 3045,
+  "n_B2": 4033,
+  "n_blind": 150
+}
