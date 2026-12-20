@@ -1,0 +1,23 @@
+{
+  "source": "Datafiniti • Amazon and Best Buy Electronics",
+  "sha256": {
+    "sentiment_A2_predictions.parquet": "fc494403dd218ac510de83bb0f9e89187dcb975b3537221942f0911180952981",
+    "product_insights.parquet": "05a69a6ace1cad9d8fff1460b93d0632fb0add06f71e2464c58ace77a66520ab",
+    "aspect_evidence.parquet": "bdcaeb0c07ddaa2039a2f9553cb6905dde65801fd846d949cde860d66a21d3e5"
+  },
+  "A2": 3045,
+  "products": 20,
+  "reviewed_evidence_entries": 72,
+  "aspect_reviews": 1457,
+  "validation_rows": 381,
+  "train_rows": 3210,
+  "test_rows": 442,
+  "catalog_sha256": "78e75cbdade7aae1445845ad6cf18e0ba228580de735258f8f561f261f42d8eb",
+  "checks": [
+    "Unique review_id",
+    "No product overlap",
+    "No lexical overlap between partitions",
+    "Customer insights() read 20 out of 20 products",
+    "Predicted counts match product summaries for 3045 reviews"
+  ]
+}

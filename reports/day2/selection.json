@@ -1,0 +1,13 @@
+{
+  "rule": "macro-F1 validation puis ms par avis",
+  "seed": 42,
+  "winner": "BERT",
+  "finalists": [
+    "BERT",
+    "TFIDF_LR_balanced",
+    "TinyBERT_FT",
+    "LSTM_balanced"
+  ],
+  "validation_sha256": "2abafabce337664fddc01bb1998483a4534bc42db71d2ee9f9fbc065ec781e3e",
+  "test_ids_sha256": "cdb87d7a55e434edc0919f0646eb50d60786e39f5b91a11234e315f218e78d09"
+}
