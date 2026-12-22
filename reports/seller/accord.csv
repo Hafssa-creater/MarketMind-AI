@@ -1,0 +1,4 @@
+label,size,mean
+negative,50,0.92
+neutral,50,0.5
+positive,50,0.88

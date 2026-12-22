@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 
 const labels = { E: "Exact", S: "Substitute", C: "Complement", I: "Irrelevant" };
@@ -48,6 +47,7 @@ function ProductCard({ p, favorites, toggle, selected, select, inspect }) {
       <h3>{p.title}</h3>
       <div className="rating"><span>★</span> {p.average_rating == null ? "—" : Number(p.average_rating).toFixed(1)} <small>({fmt(p.rating_number)} avis)</small></div>
       {p.predicted_label && <div className="prediction"><span className="tag">ESCI : {labels[p.predicted_label] || p.predicted_label}</span><small>Prédiction non vérifiée</small></div>}
+      {p.retrieval_score != null && <small className="muted">Score de classement : {Number(p.retrieval_score).toFixed(4)}</small>}
       {p.similarity != null && <small>Similarité cosinus : {Number(p.similarity).toFixed(3)}</small>}
       <p className="muted text-xs">Prix : {price(p)}</p>
       <div className="card-actions">
@@ -66,6 +66,7 @@ function Terms({ title, items }) {
 
 export default function CustomerPage() {
   const [catalog,setCatalog] = useState([]);
+  const [page,setPage] = useState(1);
   const [results,setResults] = useState([]);
   const [query,setQuery] = useState("");
   const [submitted,setSubmitted] = useState("");
@@ -87,8 +88,18 @@ export default function CustomerPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    api("/products?page=1&page_size=100",undefined,controller.signal)
-      .then(data => { setCatalog(data.items); setResults(data.items); })
+    // Charger toutes les pages pour que favoris et filtres restent cohérents.
+    async function loadCatalog() {
+      const first = await api("/products?page=1&page_size=100",undefined,controller.signal);
+      const items = [...first.items];
+      for (let n=2; n<=Math.ceil(first.total/100); n++) {
+        const next = await api("/products?page="+n+"&page_size=100",undefined,controller.signal);
+        items.push(...next.items);
+      }
+      return items;
+    }
+    loadCatalog()
+      .then(items => { if (!controller.signal.aborted) { setCatalog(items); setResults(items); } })
       .catch(e => { if (!controller.signal.aborted) setError(e.message); })
       .finally(() => { if (!controller.signal.aborted) setBusy(false); });
     return () => controller.abort();
@@ -122,7 +133,7 @@ export default function CustomerPage() {
   async function search(event) {
     event.preventDefault();
     if (busy) return;
-    setTab("catalog"); setCategory(""); setError(""); setMessage("");
+    setTab("catalog"); setCategory(""); setPage(1); setError(""); setMessage("");
     const value = query.trim();
     if (!value) { setSubmitted(""); setResults(catalog); return; }
     setBusy(true);
@@ -145,14 +156,14 @@ export default function CustomerPage() {
   const visible = (tab==="favorites" ? catalog.filter(p=>favorites.includes(p.product_id))
     : tab==="recommendations" ? recommendations : results).filter(p=>tab!=="catalog" || !category || p.category===category);
   const categories = [...new Set(catalog.map(p=>p.category).filter(Boolean))].sort();
+  const pageSize = 9;
+  const pageCount = Math.max(1, Math.ceil(visible.length/pageSize));
+  const currentPage = Math.min(page,pageCount);
+  const pageItems = visible.slice((currentPage-1)*pageSize,currentPage*pageSize);
+  const noRelevant = tab==="catalog" && submitted && visible.length>0 && visible.every(p=>p.predicted_label==="I");
   return <div className="app-shell">
-    <header className="topbar">
-      <a className="brand" href="/customer"><span className="brand-icon">M</span><span>MarketMind<span className="accent"> AI</span><small>Intelligent commerce</small></span></a>
-      <nav className="topnav"><Link className="nav-current" to="/customer">Customer</Link><Link to="/seller">Seller</Link></nav>
-      <span className="live"><i/> Prototype académique</span>
-    </header>
     <main className="workspace">
-      <section className="hero"><div><p className="eyebrow">CUSTOMER INTELLIGENCE / NLP</p><h1>Découvrez plus.<br/>Cherchez mieux.</h1><p>Recherche hybride, pertinence ESCI et recommandations personnalisées sur un catalogue électronique réel.</p></div>
+      <section className="hero"><div><p className="eyebrow">ESPACE CLIENT</p><h1>Trouvez le produit qui vous convient.</h1><p>Explorez le catalogue, recherchez par intention et comparez les produits à partir des avis disponibles.</p></div>
         <div className="hero-stat"><span>Corpus réel</span><strong>{catalog.length}</strong><span>produits historiques</span><small>Datafiniti · Usage non commercial</small></div>
       </section>
       <form className="search-panel" onSubmit={search}>
@@ -162,15 +173,21 @@ export default function CustomerPage() {
       </form>
       <div className="toolbar">
         <div className="tabs">{[["catalog","Catalogue"],["favorites","Favoris ("+favorites.length+")"],["recommendations","Pour vous"]].map(([key,label])=>
-          <button key={key} disabled={busy} className={tab===key?"selected":""} onClick={()=>{setTab(key);setMessage("");setError("");}}>{label}</button>)}</div>
-        {tab==="catalog" && <select aria-label="Catégorie" value={category} onChange={e=>setCategory(e.target.value)}><option value="">Toutes les catégories</option>{categories.map(c=><option key={c}>{c}</option>)}</select>}
+          <button key={key} disabled={busy} className={tab===key?"selected":""} onClick={()=>{setTab(key);setPage(1);setMessage("");setError("");}}>{label}</button>)}</div>
+        {tab==="catalog" && <select aria-label="Catégorie" value={category} onChange={e=>{setCategory(e.target.value);setPage(1);}}><option value="">Toutes les catégories</option>{categories.map(c=><option key={c}>{c}</option>)}</select>}
       </div>
       <section className="section-title"><div><p className="eyebrow">{tab==="recommendations"?"PROFIL SÉMANTIQUE SBERT":"EXPLORER"}</p><h2>{tab==="favorites"?"Vos favoris":tab==="recommendations"?"Recommandations personnalisées":submitted?"Résultats : "+submitted:"Tous les produits"}</h2></div><span className="muted">{visible.length} produits</span></section>
       {error && <p role="alert" className="notice error">{error}</p>}
       {message && <p className="notice">{message}</p>}
       {busy && <p role="status" className="notice">Chargement des données et modèles…</p>}
       {!busy && !error && visible.length===0 && <p className="notice">Aucun produit à afficher.</p>}
-      <div className="products-grid">{visible.map(p=><ProductCard key={p.product_id} p={p} favorites={favorites} toggle={toggleFavorite} selected={selected} select={select} inspect={setDetail}/>)}</div>
+      {noRelevant && <p className="notice">Aucun résultat jugé pertinent par le modèle. Essayez une autre recherche.</p>}
+      <div className="products-grid">{pageItems.map(p=><ProductCard key={p.product_id} p={p} favorites={favorites} toggle={toggleFavorite} selected={selected} select={select} inspect={setDetail}/>)}</div>
+      {pageCount>1 && <nav className="pagination" aria-label="Pagination du catalogue">
+        <button className="btn secondary" disabled={currentPage===1} onClick={()=>setPage(currentPage-1)}>Précédent</button>
+        <span>Page {currentPage} / {pageCount}</span>
+        <button className="btn secondary" disabled={currentPage===pageCount} onClick={()=>setPage(currentPage+1)}>Suivant</button>
+      </nav>}
       <footer>MarketMind AI · ENSA Béni Mellal · NLP & Text Mining<br/>Données historiques : Datafiniti, <a href="https://www.kaggle.com/datasets/datafiniti/amazon-and-best-buy-electronics" target="_blank" rel="noreferrer">source</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noreferrer">CC BY-NC-SA 4.0</a> · données nettoyées et adaptées.</footer>
     </main>
     {selected.length>0 && <aside className="compare-dock"><strong>{selected.length}/3 produits sélectionnés</strong><button className="btn primary" disabled={selected.length<2 || busy} onClick={compare}>Comparer</button><button className="btn secondary" onClick={()=>{setSelected([]);setComparison(null);}}>Effacer</button></aside>}
@@ -185,9 +202,16 @@ export default function CustomerPage() {
       {insights && <section className="insight-panel"><p className="eyebrow">Analyse de {fmt(insights.review_count)} avis</p><h3>{insights.source==="seller"?"Insights Seller":"Synthèse descriptive des avis"}</h3><p className="muted text-sm">{insights.method}</p>
         <div style={{width:"100%",height:200}}><ResponsiveContainer><BarChart data={Object.entries(insights.sentiment_counts || {}).map(([name,count])=>({name,count}))}><XAxis dataKey="name"/><YAxis allowDecimals={false}/><Tooltip/><Bar dataKey="count" fill="#167b79" radius={[5,5,0,0]}/></BarChart></ResponsiveContainer></div>
         <Terms title={insights.source==="seller"?"Aspects positifs":"Termes fréquents des avis 4–5 étoiles"} items={insights.positive_aspects}/><Terms title={insights.source==="seller"?"Aspects négatifs":"Termes fréquents des avis 1–2 étoiles"} items={insights.negative_aspects}/><Terms title="Mots-clés" items={insights.keywords}/>
+        {Array.isArray(insights.evidence) && insights.evidence.length>0 && <section className="review-evidence">
+          <h4>Extraits d'avis vérifiés par Seller</h4>
+          {insights.evidence.map((e,i)=><blockquote key={e.review_id+"-"+i} lang="en"><strong>{e.aspect} · {e.polarity==="positive"?"positif":"négatif"}</strong><p>{e.excerpt}</p></blockquote>)}
+        </section>}
         {insights.warning && <p className="notice">{insights.warning}</p>}
       </section>}
-      {complements && <section className="insight-panel"><h3>Produits complémentaires</h3><p className="muted">{complements.message}</p></section>}
+      {complements && <section className="insight-panel"><h3>Produits complémentaires</h3>
+        {complements.message && <p className="muted">{complements.message}</p>}
+        {complements.available && Array.isArray(complements.items) && complements.items.length>0 && <ul>{complements.items.map(item=><li key={item.product_id}>{item.title || item.product_id}</li>)}</ul>}
+      </section>}
     </section></div>}
   </div>;
 }

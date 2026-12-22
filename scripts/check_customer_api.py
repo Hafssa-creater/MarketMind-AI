@@ -1,9 +1,10 @@
 """Tests HTTP du catalogue réel et de la recherche Customer."""
 import json
+import os
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-BASE_URL = "http://127.0.0.1:8000"
+BASE_URL = os.getenv("MARKETMIND_API_URL", "http://127.0.0.1:8001").rstrip("/")
 
 
 def check(method, path, expected, payload=None):
@@ -18,7 +19,7 @@ def check(method, path, expected, payload=None):
         status = error.code
         data = json.load(error)
     except URLError as error:
-        raise SystemExit("Démarrer Uvicorn sur le port 8000 : " + str(error))
+        raise SystemExit(f"Démarrer Uvicorn sur {BASE_URL} : " + str(error))
     assert status == expected, f"{method} {path} : {status}, attendu {expected}"
     if expected in (422, 503):
         assert "detail" in data

@@ -1,25 +1,50 @@
 # MarketMind AI V2
-Mini-projet NLP & Text Mining
-ENSA Béni Mellal - Cycle ingénieur IAC, S3
+
+Mini-projet NLP & Text Mining — ENSA Béni Mellal, cycle ingénieur IAC, S3.
+Hafssa Bouchbouk (Customer) · Marwa Tohani (Seller).
+
 ## Objectif
-Développer une plateforme e-commerce intelligente
-destinée aux clients et aux vendeurs.
-## Modules
-- Customer Intelligence : recherche, classification ESCI
-  et recommandation de produits.
-- Seller Intelligence : analyse des sentiments, extraction
-  des aspects et aide à la décision.
-## Technologies
-- Python 3.11
-- FastAPI
-- React, Vite, Tailwind CSS
-- PyTorch, Scikit-learn, Gensim
-- Parquet et SQLite
-## Branches Git
-- main : base commune et intégration.
-- customer : développement Customer Intelligence.
-- seller : développement Seller Intelligence.
-## État du projet
-Phase de préparation technique et des données.
-Le backend initial est fonctionnel.
-L'initialisation du frontend reste à terminer.
+Prototype académique de commerce intelligent : recherche hybride et classification ESCI, favoris, recommandation, comparaison, analyse des avis et aide à la décision vendeur.
+
+## Application commune
+
+La branche `integration` réunit les deux historiques. Elle conserve les fichiers standalone Seller comme référence ; **l'application commune se lance depuis `frontend/`**, pas depuis `frontend/seller/`. Un même serveur FastAPI et les mêmes données servent les deux espaces. La route F08 est enregistrée une seule fois.
+
+### Données locales (ne pas publier les données brutes)
+Les fichiers Parquet historiques Datafiniti (CC BY-NC-SA 4.0, [source](https://www.kaggle.com/datasets/datafiniti/amazon-and-best-buy-electronics), données adaptées) et les modèles restent locaux. Conserver le manifeste et les crédits.
+
+- `data/processed/catalog_A.parquet`, `reviews_A.parquet`, `sentiment_B2.parquet` : données communes.
+- `data/processed/product_insights.parquet`, `sentiment_A2_predictions.parquet` : exports privés Seller issus de la même préparation. Ils sont requis pour F08 et le dashboard ; ne pas les fabriquer. Sans les deux exports, la synthèse descriptive Customer seule reste explicitement signalée si aucun export Seller n'est présent.
+- `models/customer/tfidf_baseline.joblib`, `sbert_encoder/`, `distilbert_esci/` : artefacts Customer pour recherche/recommandations. Réutiliser les modèles entraînés.
+
+### Lancement sous Windows
+Depuis la racine, environnement Python existant activé (Python 3.11 ; dépendances déjà préparées par les deux membres). Ne pas réinstaller tous les modèles. Node.js 22.12+ / 24 recommandé.
+
+Terminal 1 :
+```powershell
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8001
+```
+
+Terminal 2 :
+```powershell
+cd frontend
+npm ci
+npm run build
+npm run dev
+```
+
+Ouvrir http://127.0.0.1:5173/ : navigation Client / Vendeur. OpenAPI : http://127.0.0.1:8001/docs.
+
+### Tests (depuis la racine, le serveur actif pour les tests HTTP)
+```powershell
+python -u scripts/check_customer_api.py
+python -m pytest -q tests/test_dashboard.py
+```
+Le port HTTP de test est configurable par MARKETMIND_API_URL (8001 par défaut). Les tests du dashboard requièrent les exports locaux Seller.
+
+## État et limites
+- Les fonctions F01–F05 et F07 sont déjà implémentées ; F08 est raccordée au chargeur partagé Seller, à vérifier avec les exports privés. Le dashboard vendeur et ses filtres/conseils proviennent du module Seller.
+- F06 : état indisponible transparent (pas de preuve de co-achat et classe C insuffisamment fiable). Aucune relation de complémentarité inventée.
+- A1 authentique, mesures indépendantes, validation de bout en bout, build local et livrables finaux restent à confirmer.
+- Les prix, images et descriptions absents du catalogue ne sont pas inventés.
+- Les branches `customer` et `seller` restent intactes ; intégrer dans `main` seulement après tests et revue commune.

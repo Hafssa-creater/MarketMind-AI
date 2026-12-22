@@ -1,0 +1,1 @@
+{"name":"marketmind-seller","private":true,"type":"module","scripts":{"dev":"vite","build":"vite build"},"dependencies":{"lucide-react":"^1.94.0","react":"^19.2.0","react-dom":"^19.2.0","recharts":"^3.11.3"},"devDependencies":{"vite":"^7.3.0"}}

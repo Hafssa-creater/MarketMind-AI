@@ -52,21 +52,14 @@ def keywords(texts, limit=6):
 
 
 def insights(product_id):
-    # Priorité à l'artefact commun du module Seller, lorsqu'il existe.
-    path = DATA / "product_insights.parquet"
-    if path.exists():
-        frame = pd.read_parquet(path)
-        rows = frame[frame["product_id"] == product_id]
-        if len(rows) > 1:
-            raise ValueError("Insights Seller dupliqués.")
-        if len(rows) == 1:
-            row = rows.iloc[0]
-            result = {"product_id": product_id, "review_count": int(row["review_count"]),
-                      "source": "seller", "method": "Insights Seller"}
-            for key in ("sentiment_counts", "positive_aspects", "negative_aspects", "keywords", "evidence"):
-                value = row[key]
-                result[key] = json.loads(value) if isinstance(value, str) else value
-            return result
+    # Les deux espaces utilisent les mêmes prédictions et agrégats Seller.
+    # Le chargeur Seller contrôle les identifiants et les totaux avant exposition.
+    if (DATA / "product_insights.parquet").exists() or (DATA / "sentiment_A2_predictions.parquet").exists():
+        from backend.seller.router import snapshot
+        _, details = snapshot()
+        if product_id not in details:
+            raise ValueError("Insights Seller manquants pour ce produit.")
+        return details[product_id]
 
     # Repli transparent : les groupes sont dérivés des notes, pas d'un modèle NLP de sentiment.
     frame = reviews_frame()
