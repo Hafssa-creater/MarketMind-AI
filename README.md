@@ -48,3 +48,16 @@ Le port HTTP de test est configurable par MARKETMIND_API_URL (8001 par défaut).
 - A1 authentique, mesures indépendantes, validation de bout en bout, build local et livrables finaux restent à confirmer.
 - Les prix, images et descriptions absents du catalogue ne sont pas inventés.
 - Les branches `customer` et `seller` restent intactes ; intégrer dans `main` seulement après tests et revue commune.
+
+### Photos du catalogue dans l'interface
+Le corpus A historisé ne fournit aucune image dans `image_url` (20 valeurs manquantes sur 20). Le frontend indique clairement cette absence avec un pictogramme lié au type de produit, sans le présenter comme une photo. Si une image correctement identifiée et autorisée est disponible, la placer dans `frontend/public/product-images/` et renseigner `frontend/public/product-images.json` avec une entrée par identifiant exact du catalogue :
+```json
+{
+  "<product_id existant>": {
+    "src": "/product-images/<nom-fichier>.webp",
+    "source": "<URL de provenance ou crédit du propriétaire>",
+    "license": "<licence ou autorisation de réutilisation>"
+  }
+}
+```
+Cet exemple est un gabarit, pas une donnée réelle. L'enregistrement doit correspondre au modèle exact du produit ; les champs source et licence servent à documenter une vérification humaine. Ne pas ajouter d'images non autorisées ou des photos générées présentées comme des produits réels. Les visuels applicatifs restent séparés du Parquet gelé et de ses empreintes. Les liens cassés reviennent automatiquement au pictogramme.

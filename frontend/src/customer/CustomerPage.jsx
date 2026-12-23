@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+import { Search, Heart, Headphones, Speaker, Mouse, Monitor, Keyboard, Radio, Tablet, Smartphone, Camera, Gamepad2, Cable, Package } from "lucide-react";
 
 const labels = { E: "Exact", S: "Substitute", C: "Complement", I: "Irrelevant" };
-const methods = ["Hybrid", "BM25", "SBERT", "TF-IDF"];
+const methods = [["Hybrid", "Hybride (BM25 + SBERT)"], ["BM25", "BM25 — mots clés"], ["SBERT", "SBERT — sémantique"], ["TF-IDF", "TF-IDF"]];
 const fmt = (n) => n == null ? "Non renseigné" : Number(n).toLocaleString("fr-FR");
 const price = (p) => p.price == null ? "Non renseigné" : fmt(p.price) + " " + (p.currency || "");
 function details(p) {
@@ -27,20 +28,62 @@ function useFavorites() {
   useEffect(() => { try { localStorage.setItem("marketmind-favorites-v2", JSON.stringify(ids)); } catch {} }, [ids]);
   return [ids, id => setIds(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id])];
 }
-function ProductCard({ p, favorites, toggle, selected, select, inspect }) {
-  return <article className="product-card">
+// Les photos documentées sont séparées du corpus scientifique gelé.
+function documentedPhoto(p, photos) {
+  const entry = photos?.[p.product_id];
+  if (entry && typeof entry.src === "string" &&
+      /^\/product-images\/[\w.-]+\.(?:webp|png|jpe?g|avif)$/i.test(entry.src) &&
+      typeof entry.source === "string" && entry.source.trim() &&
+      typeof entry.license === "string" && entry.license.trim()) {
+    return entry;
+  }
+  // Une image éventuellement fournie par le catalogue peut être affichée
+  // sans inventer de lien ou déduire d'image à partir du nom du produit.
+  if (typeof p.image_url === "string" && /^https:\/\//i.test(p.image_url)) {
+    return {src: p.image_url, source: "Catalogue Datafiniti", license: ""};
+  }
+  return null;
+}
+function categoryIcon(title) {
+  const text = (title || "").toLowerCase();
+  if (/headphone|earbud|headset|earphone/.test(text)) return Headphones;
+  if (/speaker|subwoofer|soundbar|sound system|stereo/.test(text)) return Speaker;
+  if (/mouse|trackball/.test(text)) return Mouse;
+  if (/keyboard|type cover/.test(text)) return Keyboard;
+  if (/tablet|ipad|surface/.test(text)) return Tablet;
+  if (/smartphone|mobile phone|iphone|galaxy phone/.test(text)) return Smartphone;
+  if (/radio|walkie|two-way/.test(text)) return Radio;
+  if (/camera|camcorder/.test(text)) return Camera;
+  if (/gaming controller|gamepad|joystick/.test(text)) return Gamepad2;
+  if (/cable|charger|adapter/.test(text)) return Cable;
+  if (/monitor|television|\btv\b|display/.test(text)) return Monitor;
+  return Package;
+}
+function ProductPhoto({p, photos}) {
+  const photo = documentedPhoto(p, photos);
+  const [failedSrc, setFailedSrc] = useState(null);
+  const Icon = categoryIcon(p.title);
+  if (photo && failedSrc !== photo.src) {
+    return <img className="product-photo" src={photo.src} alt={p.title}
+      loading="lazy" decoding="async" referrerPolicy="no-referrer"
+      title={photo.source + (photo.license ? " · " + photo.license : "")}
+      onError={()=>setFailedSrc(photo.src)}/>;
+  }
+  return <div className="photo-fallback">
+    <Icon size={56} strokeWidth={1.4} aria-hidden="true"/>
+    <span>Photo non disponible</span>
+  </div>;
+}
+function ProductCard({ p, photos, favorites, toggle, selected, select, inspect }) {
+  return <article className={"product-card"+(selected.includes(p.product_id)?" product-selected":"")}>
     <div className="product-visual">
       <span className="tag">{details(p).brand || "Electronics"}</span>
       <button className={"heart " + (favorites.includes(p.product_id) ? "active" : "")}
         aria-label={favorites.includes(p.product_id) ? "Retirer des favoris" : "Ajouter aux favoris"}
         aria-pressed={favorites.includes(p.product_id)} onClick={() => toggle(p.product_id)}>
-        {favorites.includes(p.product_id) ? "♥" : "♡"}
+        <Heart size={20} aria-hidden="true" fill={favorites.includes(p.product_id)?"currentColor":"none"}/>
       </button>
-      <svg width="72" height="72" viewBox="0 0 72 72" fill="none" aria-hidden="true">
-        <rect x="15" y="20" width="42" height="32" rx="6" stroke="currentColor" strokeWidth="2"/>
-        <path d="M24 20v-5h24v5M15 34h42M32 34v5h8v-5" stroke="currentColor" strokeWidth="2"/>
-      </svg>
-      <span className="muted text-xs">Image non disponible</span>
+      <ProductPhoto p={p} photos={photos}/>
     </div>
     <div className="product-body">
       <p className="eyebrow">{p.category || "Electronics"}</p>
@@ -66,6 +109,7 @@ function Terms({ title, items }) {
 
 export default function CustomerPage() {
   const [catalog,setCatalog] = useState([]);
+  const [photos,setPhotos] = useState({});
   const [page,setPage] = useState(1);
   const [results,setResults] = useState([]);
   const [query,setQuery] = useState("");
@@ -85,6 +129,15 @@ export default function CustomerPage() {
   const [error,setError] = useState("");
   const [detailError,setDetailError] = useState("");
   const [message,setMessage] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/product-images.json",{signal:controller.signal})
+      .then(r=>r.ok?r.json():{})
+      .then(data=>{if(!controller.signal.aborted && data && typeof data==="object" && !Array.isArray(data))setPhotos(data);})
+      .catch(()=>{}); // L'absence du manifeste visuel ne bloque jamais le catalogue.
+    return ()=>controller.abort();
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -163,12 +216,12 @@ export default function CustomerPage() {
   const noRelevant = tab==="catalog" && submitted && visible.length>0 && visible.every(p=>p.predicted_label==="I");
   return <div className="app-shell">
     <main className="workspace">
-      <section className="hero"><div><p className="eyebrow">ESPACE CLIENT</p><h1>Trouvez le produit qui vous convient.</h1><p>Explorez le catalogue, recherchez par intention et comparez les produits à partir des avis disponibles.</p></div>
-        <div className="hero-stat"><span>Corpus réel</span><strong>{catalog.length}</strong><span>produits historiques</span><small>Datafiniti · Usage non commercial</small></div>
+      <section className="hero"><div><h1>Trouvez le produit qui vous convient.</h1><p>Recherchez, comparez et découvrez les avis clients.</p></div>
+        <div className="hero-stat"><strong>{catalog.length}</strong><span>produits historiques<small>Datafiniti</small></span></div>
       </section>
       <form className="search-panel" onSubmit={search}>
-        <label className="search-field"><span>⌕</span><input aria-label="Recherche de produits" value={query} maxLength={500} onChange={e=>setQuery(e.target.value)} placeholder="Ex. wireless headphones, Bluetooth speaker…" /></label>
-        <select aria-label="Méthode de recherche" value={method} onChange={e=>setMethod(e.target.value)}>{methods.map(m=><option key={m}>{m}</option>)}</select>
+        <label className="search-field"><Search size={24} aria-hidden="true"/><input aria-label="Recherche de produits" value={query} maxLength={500} onChange={e=>setQuery(e.target.value)} placeholder="Ex. wireless headphones, Bluetooth speaker…" /></label>
+        <select aria-label="Méthode de recherche" value={method} onChange={e=>setMethod(e.target.value)}>{methods.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select>
         <button className="btn primary" disabled={busy}>Rechercher</button>
       </form>
       <div className="toolbar">
@@ -176,13 +229,18 @@ export default function CustomerPage() {
           <button key={key} disabled={busy} className={tab===key?"selected":""} onClick={()=>{setTab(key);setPage(1);setMessage("");setError("");}}>{label}</button>)}</div>
         {tab==="catalog" && <select aria-label="Catégorie" value={category} onChange={e=>{setCategory(e.target.value);setPage(1);}}><option value="">Toutes les catégories</option>{categories.map(c=><option key={c}>{c}</option>)}</select>}
       </div>
-      <section className="section-title"><div><p className="eyebrow">{tab==="recommendations"?"PROFIL SÉMANTIQUE SBERT":"EXPLORER"}</p><h2>{tab==="favorites"?"Vos favoris":tab==="recommendations"?"Recommandations personnalisées":submitted?"Résultats : "+submitted:"Tous les produits"}</h2></div><span className="muted">{visible.length} produits</span></section>
+      {selected.length>0 && <aside className="compare-dock" aria-label="Comparaison de produits">
+        <strong>{selected.length}/3 produits sélectionnés</strong>
+        <div><button className="btn primary" disabled={selected.length<2 || busy} onClick={compare}>Comparer</button>
+        <button className="btn secondary" onClick={()=>{setSelected([]);setComparison(null);}}>Effacer</button></div>
+      </aside>}
+      <section className="section-title"><div><h2>{tab==="favorites"?"Vos favoris":tab==="recommendations"?"Recommandations personnalisées":submitted?"Résultats : "+submitted:"Tous les produits"}</h2></div><span className="muted">{visible.length} produits</span></section>
       {error && <p role="alert" className="notice error">{error}</p>}
       {message && <p className="notice">{message}</p>}
       {busy && <p role="status" className="notice">Chargement des données et modèles…</p>}
       {!busy && !error && visible.length===0 && <p className="notice">Aucun produit à afficher.</p>}
       {noRelevant && <p className="notice">Aucun résultat jugé pertinent par le modèle. Essayez une autre recherche.</p>}
-      <div className="products-grid">{pageItems.map(p=><ProductCard key={p.product_id} p={p} favorites={favorites} toggle={toggleFavorite} selected={selected} select={select} inspect={setDetail}/>)}</div>
+      <div className="products-grid">{pageItems.map(p=><ProductCard key={p.product_id} p={p} photos={photos} favorites={favorites} toggle={toggleFavorite} selected={selected} select={select} inspect={setDetail}/>)}</div>
       {pageCount>1 && <nav className="pagination" aria-label="Pagination du catalogue">
         <button className="btn secondary" disabled={currentPage===1} onClick={()=>setPage(currentPage-1)}>Précédent</button>
         <span>Page {currentPage} / {pageCount}</span>
@@ -190,12 +248,15 @@ export default function CustomerPage() {
       </nav>}
       <footer>MarketMind AI · ENSA Béni Mellal · NLP & Text Mining<br/>Données historiques : Datafiniti, <a href="https://www.kaggle.com/datasets/datafiniti/amazon-and-best-buy-electronics" target="_blank" rel="noreferrer">source</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noreferrer">CC BY-NC-SA 4.0</a> · données nettoyées et adaptées.</footer>
     </main>
-    {selected.length>0 && <aside className="compare-dock"><strong>{selected.length}/3 produits sélectionnés</strong><button className="btn primary" disabled={selected.length<2 || busy} onClick={compare}>Comparer</button><button className="btn secondary" onClick={()=>{setSelected([]);setComparison(null);}}>Effacer</button></aside>}
+
     {comparison && <div className="overlay"><section className="dialog" role="dialog" aria-modal="true" aria-label="Comparateur"><button className="close" onClick={()=>setComparison(null)} aria-label="Fermer">×</button><p className="eyebrow">F07 / Comparateur</p><h2>Comparaison des produits</h2>
       <div className="table-scroll"><table><thead><tr><th>Critère</th>{comparison.items.map(p=><th key={p.product_id}>{p.title}</th>)}</tr></thead><tbody>
         {[["Marque",p=>details(p).brand],["Catégorie",p=>p.category],["Prix",price],["Note moyenne",p=>p.average_rating?.toFixed(2)],["Nombre d’avis",p=>fmt(p.rating_number)],["Fabricant",p=>details(p).manufacturer],["Couleur",p=>details(p).colors],["Poids",p=>details(p).weight]].map(([name,get])=><tr key={name}><th>{name}</th>{comparison.items.map(p=><td key={p.product_id}>{get(p)||"Non renseigné"}</td>)}</tr>)}
       </tbody></table></div><p className="muted">{comparison.price_note}</p></section></div>}
     {detail && <div className="overlay"><section className="dialog" role="dialog" aria-modal="true" aria-label="Détails produit"><button className="close" aria-label="Fermer" onClick={()=>setDetail(null)}>×</button><p className="eyebrow">Fiche produit / F08</p><h2>{detail.title}</h2>
+      <div className="detail-photo"><ProductPhoto key={detail.product_id} p={detail} photos={photos}/>
+        {documentedPhoto(detail,photos) && <small>Photo : {documentedPhoto(detail,photos).source} {documentedPhoto(detail,photos).license ? " · " + documentedPhoto(detail,photos).license : ""}</small>}
+      </div>
       <div className="detail-meta"><span>Note : {detail.average_rating?.toFixed(2) || "—"}/5</span><span>{fmt(detail.rating_number)} avis</span><span>Prix : {price(detail)}</span></div>
       <dl className="specs">{Object.entries(details(detail)).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{String(v)}</dd></div>)}</dl>
       {detailBusy && <p role="status">Analyse des avis…</p>}{detailError && <p role="alert" className="notice error">{detailError}</p>}
