@@ -61,3 +61,11 @@ Le corpus A historisé ne fournit aucune image dans `image_url` (20 valeurs manq
 }
 ```
 Cet exemple est un gabarit, pas une donnée réelle. L'enregistrement doit correspondre au modèle exact du produit ; les champs source et licence servent à documenter une vérification humaine. Ne pas ajouter d'images non autorisées ou des photos générées présentées comme des produits réels. Les visuels applicatifs restent séparés du Parquet gelé et de ses empreintes. Les liens cassés reviennent automatiquement au pictogramme.
+
+#### Références d'images d'origine
+Le CSV brut contient `imageURLs`. Pour associer les références originales aux identifiants **et titres** du corpus A sans changer ses empreintes :
+```powershell
+python scripts/prepare_product_image_links.py
+```
+L'export `frontend/public/product-image-links.json` est local et ignoré par Git. Le script n'effectue aucune requête réseau et ne télécharge aucune photo. Le bouton « Voir la photo d'origine » renvoie vers l'image externe ; il ne garantit ni sa disponibilité ni sa licence. La licence des données tabulaires ne constitue pas en elle-même une confirmation des droits des photos référencées.
+Lorsque les droits d'affichage sont établis, `product-images.json` peut aussi documenter une URL **HTTPS** originale appartenant aux références du produit, avec son crédit et sa licence/autorisation, ou une image locale autorisée comme ci-dessus. Seules les entrées documentées sont intégrées dans les cartes. Ne pas publier les exports ou des images externes sans vérifier les conditions applicables.

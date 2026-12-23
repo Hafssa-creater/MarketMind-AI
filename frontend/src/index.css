@@ -98,3 +98,7 @@ dd{font-size:13px;margin:4px 0}
 .review-evidence blockquote{margin:10px 0;border-left:3px solid #a6cfc8;background:#f4f7f8;border-radius:0 8px 8px 0;padding:10px 14px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
 .review-evidence blockquote strong{display:block;color:var(--accent);margin-bottom:5px;font-size:12px}
 @media(max-width:400px){.topbar-inner{justify-content:center}.topnav{width:100%;justify-content:center}.pagination{gap:8px}.pagination .btn{white-space:normal}}
+
+.photo-source{color:var(--accent);font-size:12px;font-weight:650;text-decoration:underline;text-underline-offset:3px;position:relative;z-index:1}
+.photo-source:hover{color:#075f5d}
+.photo-fallback{gap:7px}

@@ -29,20 +29,27 @@ function useFavorites() {
   return [ids, id => setIds(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id])];
 }
 // Les photos documentées sont séparées du corpus scientifique gelé.
-function documentedPhoto(p, photos) {
+function documentedPhoto(p, photos, photoLinks) {
   const entry = photos?.[p.product_id];
+  const candidates = referencedPhotos(p, photoLinks);
   if (entry && typeof entry.src === "string" &&
-      /^\/product-images\/[\w.-]+\.(?:webp|png|jpe?g|avif)$/i.test(entry.src) &&
       typeof entry.source === "string" && entry.source.trim() &&
-      typeof entry.license === "string" && entry.license.trim()) {
+      typeof entry.license === "string" && entry.license.trim() &&
+      (/^\/product-images\/[\w.-]+\.(?:webp|png|jpe?g|avif)$/i.test(entry.src) ||
+       (/^https:\/\//i.test(entry.src) && candidates.includes(entry.src)))) {
     return entry;
   }
-  // Une image éventuellement fournie par le catalogue peut être affichée
-  // sans inventer de lien ou déduire d'image à partir du nom du produit.
-  if (typeof p.image_url === "string" && /^https:\/\//i.test(p.image_url)) {
-    return {src: p.image_url, source: "Catalogue Datafiniti", license: ""};
-  }
   return null;
+}
+function referencedPhotos(p, photoLinks) {
+  const entry = photoLinks?.[p.product_id];
+  if (!entry || entry.title !== p.title || !Array.isArray(entry.urls)) return [];
+  return entry.urls.filter(value => {
+    try {
+      const parsed = new URL(value);
+      return ["https:", "http:"].includes(parsed.protocol) && !parsed.username && !parsed.password;
+    } catch { return false; }
+  });
 }
 function categoryIcon(title) {
   const text = (title || "").toLowerCase();
@@ -59,8 +66,9 @@ function categoryIcon(title) {
   if (/monitor|television|\btv\b|display/.test(text)) return Monitor;
   return Package;
 }
-function ProductPhoto({p, photos}) {
-  const photo = documentedPhoto(p, photos);
+function ProductPhoto({p, photos, photoLinks}) {
+  const photo = documentedPhoto(p, photos, photoLinks);
+  const links = referencedPhotos(p, photoLinks);
   const [failedSrc, setFailedSrc] = useState(null);
   const Icon = categoryIcon(p.title);
   if (photo && failedSrc !== photo.src) {
@@ -71,10 +79,13 @@ function ProductPhoto({p, photos}) {
   }
   return <div className="photo-fallback">
     <Icon size={56} strokeWidth={1.4} aria-hidden="true"/>
-    <span>Photo non disponible</span>
+{links.length ? <>
+      <a className="photo-source" href={links[0]} target="_blank" rel="noopener noreferrer">Voir la photo d'origine</a>
+      <span>Référence externe · Datafiniti</span>
+    </> : <span>Photo non disponible</span>}
   </div>;
 }
-function ProductCard({ p, photos, favorites, toggle, selected, select, inspect }) {
+function ProductCard({ p, photos, photoLinks, favorites, toggle, selected, select, inspect }) {
   return <article className={"product-card"+(selected.includes(p.product_id)?" product-selected":"")}>
     <div className="product-visual">
       <span className="tag">{details(p).brand || "Electronics"}</span>
@@ -83,7 +94,7 @@ function ProductCard({ p, photos, favorites, toggle, selected, select, inspect }
         aria-pressed={favorites.includes(p.product_id)} onClick={() => toggle(p.product_id)}>
         <Heart size={20} aria-hidden="true" fill={favorites.includes(p.product_id)?"currentColor":"none"}/>
       </button>
-      <ProductPhoto p={p} photos={photos}/>
+      <ProductPhoto p={p} photos={photos} photoLinks={photoLinks}/>
     </div>
     <div className="product-body">
       <p className="eyebrow">{p.category || "Electronics"}</p>
@@ -110,6 +121,7 @@ function Terms({ title, items }) {
 export default function CustomerPage() {
   const [catalog,setCatalog] = useState([]);
   const [photos,setPhotos] = useState({});
+  const [photoLinks,setPhotoLinks] = useState({});
   const [page,setPage] = useState(1);
   const [results,setResults] = useState([]);
   const [query,setQuery] = useState("");
@@ -136,6 +148,10 @@ export default function CustomerPage() {
       .then(r=>r.ok?r.json():{})
       .then(data=>{if(!controller.signal.aborted && data && typeof data==="object" && !Array.isArray(data))setPhotos(data);})
       .catch(()=>{}); // L'absence du manifeste visuel ne bloque jamais le catalogue.
+    fetch("/product-image-links.json",{signal:controller.signal})
+      .then(r=>r.ok?r.json():{})
+      .then(data=>{if(!controller.signal.aborted && data && typeof data==="object" && !Array.isArray(data))setPhotoLinks(data);})
+      .catch(()=>{});
     return ()=>controller.abort();
   }, []);
 
@@ -240,7 +256,7 @@ export default function CustomerPage() {
       {busy && <p role="status" className="notice">Chargement des données et modèles…</p>}
       {!busy && !error && visible.length===0 && <p className="notice">Aucun produit à afficher.</p>}
       {noRelevant && <p className="notice">Aucun résultat jugé pertinent par le modèle. Essayez une autre recherche.</p>}
-      <div className="products-grid">{pageItems.map(p=><ProductCard key={p.product_id} p={p} photos={photos} favorites={favorites} toggle={toggleFavorite} selected={selected} select={select} inspect={setDetail}/>)}</div>
+      <div className="products-grid">{pageItems.map(p=><ProductCard key={p.product_id} p={p} photos={photos} photoLinks={photoLinks} favorites={favorites} toggle={toggleFavorite} selected={selected} select={select} inspect={setDetail}/>)}</div>
       {pageCount>1 && <nav className="pagination" aria-label="Pagination du catalogue">
         <button className="btn secondary" disabled={currentPage===1} onClick={()=>setPage(currentPage-1)}>Précédent</button>
         <span>Page {currentPage} / {pageCount}</span>
@@ -254,8 +270,8 @@ export default function CustomerPage() {
         {[["Marque",p=>details(p).brand],["Catégorie",p=>p.category],["Prix",price],["Note moyenne",p=>p.average_rating?.toFixed(2)],["Nombre d’avis",p=>fmt(p.rating_number)],["Fabricant",p=>details(p).manufacturer],["Couleur",p=>details(p).colors],["Poids",p=>details(p).weight]].map(([name,get])=><tr key={name}><th>{name}</th>{comparison.items.map(p=><td key={p.product_id}>{get(p)||"Non renseigné"}</td>)}</tr>)}
       </tbody></table></div><p className="muted">{comparison.price_note}</p></section></div>}
     {detail && <div className="overlay"><section className="dialog" role="dialog" aria-modal="true" aria-label="Détails produit"><button className="close" aria-label="Fermer" onClick={()=>setDetail(null)}>×</button><p className="eyebrow">Fiche produit / F08</p><h2>{detail.title}</h2>
-      <div className="detail-photo"><ProductPhoto key={detail.product_id} p={detail} photos={photos}/>
-        {documentedPhoto(detail,photos) && <small>Photo : {documentedPhoto(detail,photos).source} {documentedPhoto(detail,photos).license ? " · " + documentedPhoto(detail,photos).license : ""}</small>}
+      <div className="detail-photo"><ProductPhoto key={detail.product_id} p={detail} photos={photos} photoLinks={photoLinks}/>
+        {documentedPhoto(detail,photos,photoLinks) && <small>Photo : {documentedPhoto(detail,photos,photoLinks).source} {documentedPhoto(detail,photos,photoLinks).license ? " · " + documentedPhoto(detail,photos,photoLinks).license : ""}</small>}
       </div>
       <div className="detail-meta"><span>Note : {detail.average_rating?.toFixed(2) || "—"}/5</span><span>{fmt(detail.rating_number)} avis</span><span>Prix : {price(detail)}</span></div>
       <dl className="specs">{Object.entries(details(detail)).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{String(v)}</dd></div>)}</dl>

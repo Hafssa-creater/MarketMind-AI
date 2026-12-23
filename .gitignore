@@ -26,3 +26,5 @@ models/
 *.key
 # Fichiers temporaires
 *.log
+# Liens d'images issus du CSV local (artefact applicatif non publié)
+frontend/public/product-image-links.json
