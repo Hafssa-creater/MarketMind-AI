@@ -102,3 +102,10 @@ dd{font-size:13px;margin:4px 0}
 .photo-source{color:var(--accent);font-size:12px;font-weight:650;text-decoration:underline;text-underline-offset:3px;position:relative;z-index:1}
 .photo-source:hover{color:#075f5d}
 .photo-fallback{gap:7px}
+
+/* Photographies externes : respecter le ratio de l'image, garder les commandes devant. */
+.product-photo-frame{width:100%;height:100%;min-height:0;position:relative;margin:0;background:#fff;overflow:hidden}
+.product-photo-frame .product-photo{padding:19px 36px 22px}
+.photo-credit{position:absolute;bottom:5px;left:6px;right:6px;text-align:center;color:var(--muted);font-size:9px;line-height:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+.detail-photo .product-photo-frame{width:100%;height:190px;max-height:190px;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.detail-photo .product-photo-frame .product-photo{width:100%;height:100%;max-height:190px;padding:7px 12px 20px}

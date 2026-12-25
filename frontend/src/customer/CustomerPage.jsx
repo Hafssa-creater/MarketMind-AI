@@ -66,22 +66,74 @@ function categoryIcon(title) {
   if (/monitor|television|\btv\b|display/.test(text)) return Monitor;
   return Package;
 }
+// Aperçu externe limité au poste de démonstration. Les sources autorisées
+// dans product-images.json restent prioritaires, y compris hors du localhost.
+const photoHosts = new Set([
+  "pisces.bbystatic.com", "images-na.ssl-images-amazon.com",
+  "ecx.images-amazon.com", "i5.walmartimages.com", "static.bhphoto.com",
+  "i.ebayimg.com", "images.frys.com", "ll-us-i5.wal.co", "webobjects2.cdw.com"
+]);
+const maxExternalAttempts = 12;
+function isLocalPreview() {
+  return typeof window !== "undefined" &&
+    ["localhost", "127.0.0.1", "[::1]", "::1"].includes(window.location.hostname);
+}
+function externalPhotoCandidates(p, photoLinks) {
+  if (!isLocalPreview()) return [];
+  const groups = new Map();
+  const seen = new Set();
+  for (const reference of referencedPhotos(p, photoLinks)) {
+    const url = new URL(reference);
+    if (!photoHosts.has(url.hostname.toLowerCase()) || url.port) continue;
+    // Même référence, chemin inchangé : une image ne transite qu'en HTTPS.
+    url.protocol = "https:";
+    const src = url.href;
+    if (seen.has(src)) continue;
+    seen.add(src);
+    const host = url.hostname.toLowerCase();
+    if (!groups.has(host)) groups.set(host, []);
+    groups.get(host).push({src, source: "Référence Datafiniti — " + host, host, preview:true});
+  }
+  // Essayer plusieurs hébergeurs avant de tenter d'autres photos du même CDN.
+  const result = [];
+  const lists = [...groups.values()];
+  for (let index=0; result.length<maxExternalAttempts; index++) {
+    let added = false;
+    for (const list of lists) {
+      if (list[index]) {
+        result.push(list[index]); added = true;
+        if (result.length>=maxExternalAttempts) break;
+      }
+    }
+    if (!added) break;
+  }
+  return result;
+}
 function ProductPhoto({p, photos, photoLinks}) {
-  const photo = documentedPhoto(p, photos, photoLinks);
+  const documented = documentedPhoto(p, photos, photoLinks);
   const links = referencedPhotos(p, photoLinks);
-  const [failedSrc, setFailedSrc] = useState(null);
+  const candidates = [...(documented?[documented]:[]), ...externalPhotoCandidates(p,photoLinks)];
+  const [failedSources, setFailedSources] = useState([]);
+  const photo = candidates.find(item => !failedSources.includes(item.src));
   const Icon = categoryIcon(p.title);
-  if (photo && failedSrc !== photo.src) {
-    return <img className="product-photo" src={photo.src} alt={p.title}
-      loading="lazy" decoding="async" referrerPolicy="no-referrer"
-      title={photo.source + (photo.license ? " · " + photo.license : "")}
-      onError={()=>setFailedSrc(photo.src)}/>;
+  function reject(src) {
+    setFailedSources(previous=>previous.includes(src)?previous:[...previous,src]);
+  }
+  if (photo) {
+    return <figure className="product-photo-frame">
+      <img key={photo.src} className="product-photo" src={photo.src} alt={p.title}
+        loading="lazy" decoding="async" referrerPolicy="no-referrer"
+        title={photo.source + (photo.license ? " · " + photo.license : " · aperçu externe local")}
+        onError={()=>reject(photo.src)}
+        onLoad={event=>{if(photo.preview && (event.currentTarget.naturalWidth<32 || event.currentTarget.naturalHeight<32))reject(photo.src);}}/>
+      {photo.preview && <figcaption className="photo-credit" title="Photo externe référencée par Datafiniti ; droits non vérifiés.">Source : {photo.host}</figcaption>}
+    </figure>;
   }
   return <div className="photo-fallback">
     <Icon size={56} strokeWidth={1.4} aria-hidden="true"/>
-{links.length ? <>
-      <a className="photo-source" href={links[0]} target="_blank" rel="noopener noreferrer">Voir la photo d'origine</a>
-      <span>Référence externe · Datafiniti</span>
+    {links.length ? <>
+      <span>Photo source indisponible</span>
+      <a className="photo-source" href={links[0]} target="_blank" rel="noopener noreferrer">Lien d'origine</a>
     </> : <span>Photo non disponible</span>}
   </div>;
 }
