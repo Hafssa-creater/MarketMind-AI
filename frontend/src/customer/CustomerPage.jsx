@@ -78,7 +78,7 @@ function isLocalPreview() {
   return typeof window !== "undefined" &&
     ["localhost", "127.0.0.1", "[::1]", "::1"].includes(window.location.hostname);
 }
-function externalPhotoCandidates(p, photoLinks) {
+function externalPhotoCandidates(p, photoLinks, limit = maxExternalAttempts) {
   if (!isLocalPreview()) return [];
   const groups = new Map();
   const seen = new Set();
@@ -97,22 +97,50 @@ function externalPhotoCandidates(p, photoLinks) {
   // Essayer plusieurs hébergeurs avant de tenter d'autres photos du même CDN.
   const result = [];
   const lists = [...groups.values()];
-  for (let index=0; result.length<maxExternalAttempts; index++) {
+  for (let index=0; result.length<limit; index++) {
     let added = false;
     for (const list of lists) {
       if (list[index]) {
         result.push(list[index]); added = true;
-        if (result.length>=maxExternalAttempts) break;
+        if (result.length>=limit) break;
       }
     }
     if (!added) break;
   }
   return result;
 }
-function ProductPhoto({p, photos, photoLinks}) {
+// Les deux anomalies observées dans le catalogue nécessitent un choix visuel.
+function photoConcern(p) {
+  const title = (p.title || "").trim().toLowerCase();
+  if (title === "alpine") return "Titre trop générique : la marque et le modèle exact sont à vérifier.";
+  if (title === "bowers & wilkins p7 wired over ear headphones") return "Une référence source montre seulement un câble : vérifier le casque complet.";
+  return "";
+}
+const reviewStorage = "marketmind-photo-review-v1";
+function readPhotoReviews() {
+  try {
+    const value = JSON.parse(localStorage.getItem(reviewStorage) || "{}");
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  } catch { return {}; }
+}
+// Un choix ne vaut que pour l'identifiant, le titre et l'URL du produit courant.
+function localPhotoReview(p, photoLinks, reviews) {
+  if (!isLocalPreview()) return null;
+  const entry = reviews?.[p.product_id];
+  if (!entry || entry.title !== p.title) return null;
+  if (entry.status === "hidden") return {status:"hidden"};
+  const photo = externalPhotoCandidates(p, photoLinks, Infinity).find(item => item.src === entry.src);
+  return entry.status === "selected" ? (photo ? {status:"selected", photo} : {status:"unavailable"}) : null;
+}
+function ProductPhoto({p, photos, photoLinks, reviews}) {
   const documented = documentedPhoto(p, photos, photoLinks);
   const links = referencedPhotos(p, photoLinks);
-  const candidates = [...(documented?[documented]:[]), ...externalPhotoCandidates(p,photoLinks)];
+  const review = localPhotoReview(p, photoLinks, reviews);
+  const concern = photoConcern(p);
+  // Une photo refusée ou ambiguë ne revient pas automatiquement.
+  const external = review?.status === "selected" ? [{...review.photo, reviewed:true}]
+    : review?.status === "hidden" || review?.status === "unavailable" || concern ? [] : externalPhotoCandidates(p, photoLinks);
+  const candidates = [...(documented ? [documented] : []), ...external];
   const [failedSources, setFailedSources] = useState([]);
   const photo = candidates.find(item => !failedSources.includes(item.src));
   const Icon = categoryIcon(p.title);
@@ -121,32 +149,69 @@ function ProductPhoto({p, photos, photoLinks}) {
   }
   if (photo) {
     return <figure className="product-photo-frame">
-      <img key={photo.src} className="product-photo" src={photo.src} alt={p.title}
+      <img key={photo.src} className="product-photo" src={photo.src} alt={photo.preview && !photo.reviewed ? "Référence visuelle non vérifiée : " + p.title : p.title}
         loading="lazy" decoding="async" referrerPolicy="no-referrer"
         title={photo.source + (photo.license ? " · " + photo.license : " · aperçu externe local")}
         onError={()=>reject(photo.src)}
         onLoad={event=>{if(photo.preview && (event.currentTarget.naturalWidth<32 || event.currentTarget.naturalHeight<32))reject(photo.src);}}/>
-      {photo.preview && <figcaption className="photo-credit" title="Photo externe référencée par Datafiniti ; droits non vérifiés.">Source : {photo.host}</figcaption>}
+      {photo.preview
+        ? <figcaption className="photo-credit" title="Référence Datafiniti ; les droits de la photo ne sont pas vérifiés.">Source : {photo.host} · {photo.reviewed?"Choix visuel local":"À vérifier"}</figcaption>
+        : <figcaption className="photo-credit" title={photo.source+" · "+photo.license}>{photo.source}</figcaption>}
     </figure>;
   }
   return <div className="photo-fallback">
     <Icon size={56} strokeWidth={1.4} aria-hidden="true"/>
-    {links.length ? <>
+    {review?.status === "hidden" ? <span>Photo écartée</span>
+    : ["selected","unavailable"].includes(review?.status) ? <span>Photo sélectionnée indisponible</span>
+    : concern && links.length ? <span title={concern}>Photo à vérifier</span>
+    : links.length ? <>
       <span>Photo source indisponible</span>
       <a className="photo-source" href={links[0]} target="_blank" rel="noopener noreferrer">Lien d'origine</a>
     </> : <span>Photo non disponible</span>}
   </div>;
 }
-function ProductCard({ p, photos, photoLinks, favorites, toggle, selected, select, inspect }) {
+function PhotoReview({p, photoLinks, reviews, onSave, onClose}) {
+  const candidates = externalPhotoCandidates(p, photoLinks, Infinity);
+  const selected = localPhotoReview(p, photoLinks, reviews);
+  const [index,setIndex] = useState(() => Math.max(0,candidates.findIndex(x=>x.src===selected?.photo?.src)));
+  const [loadResult,setLoadResult] = useState(null);
+  const photo = candidates[index];
+  const loaded = !!photo && loadResult?.src===photo.src && loadResult.ok;
+  const failed = !!photo && loadResult?.src===photo.src && !loadResult.ok;
+  function move(next) { setLoadResult(null); setIndex(next); }
+  return <section className="photo-review" aria-label="Vérification locale de la photo">
+    <h3>Vérifier la photo du produit</h3>
+    <p className="muted">Choisis une image du modèle exact, pas un accessoire ou un emballage seul. Cette vérification visuelle ne confirme pas les droits de réutilisation.</p>
+    {photoConcern(p) && <p className="notice">{photoConcern(p)}</p>}
+    {photo ? <>
+      <div className="photo-review-image">
+        {!failed ? <img key={photo.src} src={photo.src} alt={"Référence candidate pour "+p.title} referrerPolicy="no-referrer"
+          onLoad={e=>setLoadResult({src:photo.src,ok:e.currentTarget.naturalWidth>=32&&e.currentTarget.naturalHeight>=32})}
+          onError={()=>setLoadResult({src:photo.src,ok:false})}/> : <span className="muted">Référence indisponible. Essaie la suivante.</span>}
+      </div>
+      <p className="muted photo-review-count" role="status">{index+1}/{candidates.length} · {photo.host}{!loaded&&!failed?" · Chargement…":""}</p>
+      <div className="photo-review-actions">
+        <button className="btn secondary" type="button" disabled={index===0} onClick={()=>move(index-1)}>Précédente</button>
+        <button className="btn secondary" type="button" disabled={index+1>=candidates.length} onClick={()=>move(index+1)}>Suivante</button>
+        <button className="btn primary" type="button" disabled={!loaded} onClick={()=>onSave({status:"selected",src:photo.src})}>Retenir cette photo</button>
+      </div>
+    </> : <p className="notice">Aucune référence d'image disponible.</p>}
+    <div className="photo-review-actions">
+      <button className="btn secondary" type="button" onClick={()=>onSave({status:"hidden"})}>Masquer la photo</button>
+      <button className="btn secondary" type="button" onClick={onClose}>Annuler</button>
+    </div>
+  </section>;
+}
+function ProductCard({ p, photos, photoLinks, reviews, favorites, toggle, selected, select, inspect }) {
   return <article className={"product-card"+(selected.includes(p.product_id)?" product-selected":"")}>
     <div className="product-visual">
-      <span className="tag">{details(p).brand || "Electronics"}</span>
+      <span className="tag" title={photoConcern(p) || "Marque issue des métadonnées Datafiniti"}>{p.title.trim().toLowerCase()==="alpine" ? "Marque à vérifier" : details(p).brand || "Electronics"}</span>
       <button className={"heart " + (favorites.includes(p.product_id) ? "active" : "")}
         aria-label={favorites.includes(p.product_id) ? "Retirer des favoris" : "Ajouter aux favoris"}
         aria-pressed={favorites.includes(p.product_id)} onClick={() => toggle(p.product_id)}>
         <Heart size={20} aria-hidden="true" fill={favorites.includes(p.product_id)?"currentColor":"none"}/>
       </button>
-      <ProductPhoto p={p} photos={photos} photoLinks={photoLinks}/>
+      <ProductPhoto key={p.product_id+":"+JSON.stringify(reviews[p.product_id]||null)} p={p} photos={photos} photoLinks={photoLinks} reviews={reviews}/>
     </div>
     <div className="product-body">
       <p className="eyebrow">{p.category || "Electronics"}</p>
@@ -174,6 +239,8 @@ export default function CustomerPage() {
   const [catalog,setCatalog] = useState([]);
   const [photos,setPhotos] = useState({});
   const [photoLinks,setPhotoLinks] = useState({});
+  const [photoReviews,setPhotoReviews] = useState(readPhotoReviews);
+  const [photoReviewOpen,setPhotoReviewOpen] = useState(false);
   const [page,setPage] = useState(1);
   const [results,setResults] = useState([]);
   const [query,setQuery] = useState("");
@@ -251,6 +318,16 @@ export default function CustomerPage() {
     return () => controller.abort();
   },[detail]);
 
+  // Les choix visuels sont enregistrés sur ce navigateur uniquement.
+  function savePhotoReview(choice) {
+    if (!detail || !isLocalPreview()) return;
+    const updated = {...photoReviews,[detail.product_id]:{title:detail.title,...choice}};
+    setPhotoReviews(updated);
+    try { localStorage.setItem(reviewStorage,JSON.stringify(updated)); }
+    catch { setMessage("Choix appliqué pour cette session ; stockage local indisponible."); }
+    setPhotoReviewOpen(false);
+  }
+  function inspectProduct(p) { setPhotoReviewOpen(false); setDetail(p); }
   async function search(event) {
     event.preventDefault();
     if (busy) return;
@@ -308,7 +385,7 @@ export default function CustomerPage() {
       {busy && <p role="status" className="notice">Chargement des données et modèles…</p>}
       {!busy && !error && visible.length===0 && <p className="notice">Aucun produit à afficher.</p>}
       {noRelevant && <p className="notice">Aucun résultat jugé pertinent par le modèle. Essayez une autre recherche.</p>}
-      <div className="products-grid">{pageItems.map(p=><ProductCard key={p.product_id} p={p} photos={photos} photoLinks={photoLinks} favorites={favorites} toggle={toggleFavorite} selected={selected} select={select} inspect={setDetail}/>)}</div>
+      <div className="products-grid">{pageItems.map(p=><ProductCard key={p.product_id} p={p} photos={photos} photoLinks={photoLinks} reviews={photoReviews} favorites={favorites} toggle={toggleFavorite} selected={selected} select={select} inspect={inspectProduct}/>)}</div>
       {pageCount>1 && <nav className="pagination" aria-label="Pagination du catalogue">
         <button className="btn secondary" disabled={currentPage===1} onClick={()=>setPage(currentPage-1)}>Précédent</button>
         <span>Page {currentPage} / {pageCount}</span>
@@ -322,11 +399,16 @@ export default function CustomerPage() {
         {[["Marque",p=>details(p).brand],["Catégorie",p=>p.category],["Prix",price],["Note moyenne",p=>p.average_rating?.toFixed(2)],["Nombre d’avis",p=>fmt(p.rating_number)],["Fabricant",p=>details(p).manufacturer],["Couleur",p=>details(p).colors],["Poids",p=>details(p).weight]].map(([name,get])=><tr key={name}><th>{name}</th>{comparison.items.map(p=><td key={p.product_id}>{get(p)||"Non renseigné"}</td>)}</tr>)}
       </tbody></table></div><p className="muted">{comparison.price_note}</p></section></div>}
     {detail && <div className="overlay"><section className="dialog" role="dialog" aria-modal="true" aria-label="Détails produit"><button className="close" aria-label="Fermer" onClick={()=>setDetail(null)}>×</button><p className="eyebrow">Fiche produit / F08</p><h2>{detail.title}</h2>
-      <div className="detail-photo"><ProductPhoto key={detail.product_id} p={detail} photos={photos} photoLinks={photoLinks}/>
-        {documentedPhoto(detail,photos,photoLinks) && <small>Photo : {documentedPhoto(detail,photos,photoLinks).source} {documentedPhoto(detail,photos,photoLinks).license ? " · " + documentedPhoto(detail,photos,photoLinks).license : ""}</small>}
-      </div>
+      {photoReviewOpen
+        ? <PhotoReview key={detail.product_id} p={detail} photoLinks={photoLinks} reviews={photoReviews} onSave={savePhotoReview} onClose={()=>setPhotoReviewOpen(false)}/>
+        : <>
+          <div className="detail-photo"><ProductPhoto key={detail.product_id+":"+JSON.stringify(photoReviews[detail.product_id]||null)} p={detail} photos={photos} photoLinks={photoLinks} reviews={photoReviews}/></div>
+          {isLocalPreview() && !documentedPhoto(detail,photos,photoLinks) && referencedPhotos(detail,photoLinks).length>0 &&
+            <div className="photo-review-entry"><button className="btn secondary" type="button" onClick={()=>setPhotoReviewOpen(true)}>Vérifier / choisir la photo</button>
+              {photoConcern(detail) && <small className="muted">{photoConcern(detail)}</small>}</div>}
+        </>}
       <div className="detail-meta"><span>Note : {detail.average_rating?.toFixed(2) || "—"}/5</span><span>{fmt(detail.rating_number)} avis</span><span>Prix : {price(detail)}</span></div>
-      <dl className="specs">{Object.entries(details(detail)).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{String(v)}</dd></div>)}</dl>
+      <dl className="specs">{Object.entries(details(detail)).map(([k,v])=><div key={k}><dt>{k==="brand" && detail.title.trim().toLowerCase()==="alpine" ? "Marque source (à vérifier)" : k}</dt><dd>{String(v)}</dd></div>)}</dl>
       {detailBusy && <p role="status">Analyse des avis…</p>}{detailError && <p role="alert" className="notice error">{detailError}</p>}
       {insights && <section className="insight-panel"><p className="eyebrow">Analyse de {fmt(insights.review_count)} avis</p><h3>{insights.source==="seller"?"Insights Seller":"Synthèse descriptive des avis"}</h3><p className="muted text-sm">{insights.method}</p>
         <div style={{width:"100%",height:200}}><ResponsiveContainer><BarChart data={Object.entries(insights.sentiment_counts || {}).map(([name,count])=>({name,count}))}><XAxis dataKey="name"/><YAxis allowDecimals={false}/><Tooltip/><Bar dataKey="count" fill="#167b79" radius={[5,5,0,0]}/></BarChart></ResponsiveContainer></div>
