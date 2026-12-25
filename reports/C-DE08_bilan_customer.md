@@ -67,3 +67,30 @@ Décision de préparation individuelle : CUSTOMER-B1-LOCAL-20261217 (GO limité 
 Hafssa préparera un catalogue pilote et des avis réels Reviews 2023 si les conditions d'utilisation académique sont confirmées, avec schémas V2, audit A/B et requêtes A1 authentiques avant évaluation indépendante. Pour F08, une synthèse extractive/statistique autonome sur les avis réels est envisagée si les artefacts Seller restent indisponibles ; elle ne sera pas présentée comme sortie d'un classifieur Seller. Les exigences académiques collectives, ELMo et la répartition du travail restent à confirmer auprès du professeur. Aucun résultat ni fonctionnalité supplémentaire n'est déclaré acquis.
 
 Prochaine action : lancer C2 avec python scripts/train_customer_baselines.py --train --go-ref CUSTOMER-B1-LOCAL-20261217 ; consigner les métriques réellement obtenues.
+
+
+## Audit de clôture Customer et intégration — 25 décembre 2026
+Périmètre audité : commit `d669c2c` de la branche integration, guides V2, cahier des charges original, rapports déposés et exécutions PowerShell/captures transmises par Hafssa. Il s'agit d'une revue documentaire et de code, pas d'une réexécution des entraînements ni d'une inspection directe des fichiers privés de son PC.
+
+### Fonctionnalités
+| ID | État et preuve |
+|---|---|
+| F01 | Catalogue SQLite à partir du Parquet contrôlé, 20 produits historiques ; API et affichage observés, pagination et filtre dans le code. |
+| F02 | BM25, TF-IDF, SBERT et RRF hybride implémentés. Hybride choisi sur validation B1 : nDCG@10 0,9038 ; test B1 0,8893 et Recall@10 0,6188 sur 397 requêtes. Pas encore de mesure A1 sur le catalogue Datafiniti. |
+| F03 | DistilBERT sélectionné par macro-F1 validation (0,4177) ; test indépendant par requêtes B1 : accuracy 0,6623 et macro-F1 0,4143. F1 classe C = 0. Le modèle renvoie labels/prédictions, pas des jugements humains. |
+| F04 | Ajout/retrait et stockage localStorage implémentés ; captures montrent deux favoris. Rechargement et suppression à tester en parcours complet. |
+| F05 | Profil moyen de vecteurs SBERT des favoris, cosinus, exclusion des favoris, état vide ; API déjà testée. Qualité de recommandations non évaluée par des jugements utilisateur. |
+| F06 | Non réalisé positivement : aucune preuve de co-achat dans les 20 fiches et rappel/F1 C insuffisants. L'API et la fiche indiquent l'indisponibilité ; pas de compléments inventés. |
+| F07 | Comparaison 2–3 fiches, notes et caractéristiques ; prix non renseigné. API testée sur deux produits et cas invalide. |
+| F08 | Intégration des insights Seller confirmée par les sorties HTTP transmises et tests dashboard 4/4 ; contrôle des 20 fiches partagé. |
+
+### Exigences académiques
+- B1 : 30 010 paires, 18 006 train / 4 500 validation / 7 504 test ; requêtes séparées, certains produits partagés. A : 20 produits et 3 045 avis ; B2 : 4 035 avis avant exclusion Seller de deux recouvrements lexicaux supplémentaires (3 210 / 381 / 442 après exclusion). Les rapports Customer portent tous le SHA-256 B1 du manifeste. L'empreinte catalogue de l'audit Seller correspond au manifeste.
+- Les neuf représentations (BoW, TF-IDF, Word2Vec, GloVe, FastText, BERT, Doc2Vec, SBERT, ELMo) figurent dans les résultats chiffrés Seller, avec dimensions ; Customer documente cinq représentations. Les huit familles/modèles visés par le plan sont couverts collectivement (NB, LR, SVM, RF, RNN, LSTM, GRU, Transformer). Le professeur n'impose pas toutes les combinaisons ; la répartition en deux tâches reste à justifier.
+- DistilBERT est le meilleur des sept essais Customer selon macro-F1 validation ; les matrices et analyses d'erreurs figurent dans le notebook 01. Seller sélectionne BERT figé + LR sur validation ; test B2 : accuracy 0,8891, macro-F1 0,5733, rappel neutre 0,1429. TF-IDF pondéré obtient 0,5753 sur test, sans changement post-test de sélection.
+- Les notebooks 01, 02 et 03 contiennent respectivement 27/27, 14/14 et 3/3 cellules de code avec compteur et aucune sortie d'erreur enregistrée. Ce constat ne démontre pas une exécution intégrale à neuf.
+- Corpus A1 réel : absent du manifeste à cette révision. Seul le smoke test de 10 requêtes synthétiques est documenté. Aucun fichier de jugements, export de prédictions A1 ni métrique A1 indépendant confirmé. Le notebook 03 concerne surtout l'application Seller ; ajouter la partie Customer.
+- Le dépôt ne contient pas de rapport académique final ni de présentation orale finale visibles ; les livrables peuvent exister ailleurs, à confirmer. Sources brutes, corpus et modèles doivent rester en stockage autorisé ; le recours à Datafiniti et le faible volume de A doivent être justifiés. Les photos externes sont des références locales, droits et modèle exact non vérifiés. La catégorie « Alpine » demeure ambiguë.
+
+### Validation locale restante
+Le vérificateur HTTP existant est étendu pour contrôler les empreintes locales, quatre méthodes de recherche, pagination/filtres, recommandations, comparaisons, les 20 états F06 et les 20 fiches F08 avec les totaux Seller. Compilation Python et essai isolé avec réponses fictives réussis ; ces contrôles ne remplacent pas l'exécution sur le vrai service. Depuis la racine, avec Uvicorn sur le port 8001 : `python -u scripts/check_customer_api.py`, puis `python -m pytest -q tests/test_dashboard.py`. Compléter le parcours React (favoris, recherche, comparaison, recommandations, fiche et navigation), puis constituer A1 authentique avec jugements indépendants, sauvegarder prédictions et métriques sans réajustement du modèle, et finaliser les livrables. F06 doit rester déclarée indisponible si aucune preuve n'est obtenue.

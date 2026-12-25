@@ -40,12 +40,12 @@ Ouvrir http://127.0.0.1:5173/ : navigation Client / Vendeur. OpenAPI : http://12
 python -u scripts/check_customer_api.py
 python -m pytest -q tests/test_dashboard.py
 ```
-Le port HTTP de test est configurable par MARKETMIND_API_URL (8001 par défaut). Les tests du dashboard requièrent les exports locaux Seller.
+Le port HTTP de test est configurable par MARKETMIND_API_URL (8001 par défaut). Le script de validation finale contrôle les empreintes B1/A/B2 et des deux exports Seller requis, la pagination, les quatre méthodes de recherche, les recommandations, les comparaisons à 2–3 produits, l'état F06 et les insights des 20 produits. Les tests du dashboard requièrent les exports locaux Seller. Les checks HTTP ne mesurent pas la qualité de pertinence sur A1 et ne remplacent pas le parcours interactif des favoris et des autres écrans.
 
 ## État et limites
-- Les fonctions F01–F05 et F07 sont déjà implémentées ; F08 est raccordée au chargeur partagé Seller, à vérifier avec les exports privés. Le dashboard vendeur et ses filtres/conseils proviennent du module Seller.
+- F01–F05 et F07 sont implémentées. F08 est raccordée au chargeur Seller ; les sorties locales communiquées par Hafssa sur l'intégration (14/14 checks HTTP historiques, 4/4 tests dashboard) confirment `source=seller` avec les exports privés. Le parcours interactif complet et la nouvelle validation étendue restent à exécuter.
 - F06 : état indisponible transparent (pas de preuve de co-achat et classe C insuffisamment fiable). Aucune relation de complémentarité inventée.
-- A1 authentique, mesures indépendantes, validation de bout en bout, build local et livrables finaux restent à confirmer.
+- A1 authentique, jugements indépendants, métriques sur A1 et validation complète de bout en bout restent à terminer. Les compilations frontend des révisions d'intégration précédentes ont réussi et les captures locales montrent les deux espaces. Le notebook 03 documente principalement Seller ; compléter l'application Customer, le rapport académique et la présentation.
 - Les prix, images et descriptions absents du catalogue ne sont pas inventés.
 - Les branches `customer` et `seller` restent intactes ; intégrer dans `main` seulement après tests et revue commune.
 
