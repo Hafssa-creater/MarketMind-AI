@@ -1,12 +1,12 @@
 # MarketMind AI • Journal Seller du 19 décembre 2026
 
-TOHANI Marwa et Hafssa Bouchbouk · Branche seller
+Marwa TOHANI et Hafssa BOUCHBOUK · Branche seller
 
-## Ce qui est vérifié
+## Vérification de l'environnement
 
-Python 3.11.18, Node 24.24.0, npm 11.21.3, CPU disponible, aucun GPU détecté dans l'environnement distant. Les cinq tests couvrent la route existante /api/health, le nettoyage, les exports Parquet, la séparation et les trois pipelines sur des exemples artificiels temporaires. Aucun score expérimental n'en est conservé. Compilation Vite réussie. Le tableau de bord affiche un état vide. Les cellules du notebook ont été testées dans IPython sans corpus et validées par nbformat. Le démarrage du noyau externe a échoué dans cet environnement restreint.
+Python 3.11.18, Node 24.24.0, npm 11.21.3, CPU disponible, aucun GPU détecté dans l'environnement distant. Les cinq tests couvrent la route existante /api/health, le nettoyage, les exports Parquet, la séparation et les trois pipelines sur des exemples artificiels temporaires. Aucun score expérimental n'en est conservé. Compilation Vite réussie. Le tableau de bord affiche un état vide. Les cellules du notebook ont été testées dans IPython sans corpus et validées par nbformat. Le noyau Jupyter externe n'a pas démarré lors de cet essai.
 
-## Données et décisions en attente
+## Choix des données au 19 décembre
 
 [Amazon Reviews 2023](https://amazon-reviews-2023.github.io/) fournit les avis et métadonnées Electronics. Les deux URL ont répondu HTTP 200 aux requêtes HEAD. Les archives pèsent environ 6,47 et 1,31 Go. [Les diffuseurs](https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023/discussions/1) ne fixent pas de licence. Selon la fiche S1, attendre une base documentée pour la collecte, la conservation et la remise. Aucune archive utilisée. Ne pas exposer les avis dans une démo publique sans droits adaptés. Un corpus alternatif exige une coordination avec Hafssa avant de modifier les clés, la catégorie ou les sources.
 
