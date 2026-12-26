@@ -1,22 +1,99 @@
-# MarketMind AI V2
+# MarketMind AI
 
-Mini-projet NLP & Text Mining — ENSA Béni Mellal, cycle ingénieur IAC, S3.
-Hafssa Bouchbouk (Customer) · Marwa Tohani (Seller).
+**Marwa TOHANI · Hafssa BOUCHBOUK**  
+ENSA Béni Mellal · IAC S3 · NLP & Text Mining
 
-## Objectif
-Prototype académique de commerce intelligent : recherche hybride et classification ESCI, favoris, recommandation, comparaison, analyse des avis et aide à la décision vendeur.
+MarketMind AI aide les clients à comparer des produits électroniques et les vendeurs à comprendre les avis. Le catalogue de démonstration regroupe **20 produits et 3 045 avis**.
 
-## Version finale intégrée — livraison Seller du 26 décembre 2026
+[![Voir la démonstration de MarketMind AI, espaces client et vendeur](docs/demo/apercu.jpg)](docs/demo/MarketMind-AI.mp4?raw=true)
+
+**[Voir ou télécharger la vidéo · 48 s · Full HD avec musique](docs/demo/MarketMind-AI.mp4?raw=true)**
+
+- **Espace client** — consulter le catalogue, enregistrer des favoris, comparer des produits et explorer les avis.
+- **Espace vendeur** — filtrer les avis par produit, période et sentiment, exporter la sélection en CSV et examiner les thèmes récurrents. Dans la vidéo, le filtre négatif isole 9 des 475 avis de l’enceinte Sony SRS-XB30.
+
+## Lancer la plateforme
+
+Prérequis pour Windows avec PowerShell, macOS ou Linux — Git, Python 3.11, Node.js 22.12+ ou 24 et npm. Les deux espaces utilisent la même API FastAPI et le même projet React dans `frontend/`.
+
+### 1. Récupérer la branche principale
+
+```bash
+git clone --branch main https://github.com/Hafssa-creater/MarketMind-AI.git
+cd MarketMind-AI
+```
+
+Si vous avez déjà une copie locale, sauvegardez vos modifications puis exécutez `git switch main` et `git pull --ff-only origin main`.
+
+### 2. Placer les fichiers privés
+
+**Le clonage seul ne fournit ni les données ni les modèles.** Demandez la livraison privée au binôme et conservez les noms ci-dessous. Ne publiez pas ces fichiers dans Git.
+
+| Dossier | Fichiers à placer |
+| --- | --- |
+| `data/processed/` | `catalog_A.parquet`, `reviews_A.parquet`, `sentiment_B2.parquet` |
+| `data/processed/` | `sentiment_A2_predictions.parquet`, `product_insights.parquet`, `aspect_evidence.parquet` de la même livraison Seller |
+| `models/customer/` | `tfidf_baseline.joblib` et les dossiers complets `sbert_encoder/` et `distilbert_esci/` pour la recherche et les recommandations |
+
+Sans les modèles Customer, le catalogue, les favoris, la comparaison et le tableau de bord fonctionnent avec les six fichiers Parquet. Seuls les modèles de provenance vérifiée doivent être chargés. Les données adaptées proviennent de [Datafiniti](https://www.kaggle.com/datasets/datafiniti/amazon-and-best-buy-electronics) sous licence CC BY-NC-SA 4.0 selon le [manifeste](data/manifest.json).
+
+### 3. Démarrer l’API dans le premier terminal
+
+Depuis la racine sous Windows PowerShell, sans activation du venv
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-app.txt
+.\.venv\Scripts\python.exe -m nltk.downloader wordnet averaged_perceptron_tagger_eng
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8001
+```
+
+Sous macOS ou Linux
+
+```bash
+python3.11 -m venv .venv
+.venv/bin/python -m pip install -r requirements-app.txt
+.venv/bin/python -m nltk.downloader wordnet averaged_perceptron_tagger_eng
+.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8001
+```
+
+Vérifiez que [le serveur répond](http://127.0.0.1:8001/api/health) avec `status` égal à `ok`. Ce contrôle confirme le démarrage du serveur. Les données et modèles sont chargés à la demande.
+
+### 4. Démarrer React dans un deuxième terminal
+
+Ouvrez un autre terminal à la racine du dépôt. Laissez le premier ouvert.
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Ouvrez [l’espace client](http://127.0.0.1:5173/customer), [l’espace vendeur](http://127.0.0.1:5173/seller) ou [la documentation API](http://127.0.0.1:8001/docs). Vite relaie les appels `/api` vers le port 8001.
+
+Pour les lancements suivants, seules les commandes Uvicorn et `npm run dev` sont nécessaires si les dépendances sont inchangées. Utilisez `Ctrl+C` dans chaque terminal pour arrêter les serveurs.
+
+### Si une page ne se charge pas
+
+- **Port déjà utilisé** — arrêtez le serveur précédent sur 5173 ou 8001.
+- **Données indisponibles** — contrôlez les six fichiers, leurs versions et les messages du terminal FastAPI. Le ZIP Seller final ne contient que deux des six fichiers.
+- **Recherche indisponible** — contrôlez les trois artefacts Customer et les ressources NLTK. Le chargement des modèles est local.
+
+## Validation et limites
+
+Le [bilan du 26 décembre 2026](reports/FINAL_VERSION.md) consigne les 15 tests et les 68 contrôles HTTP réussis sur le poste disposant de tous les modèles. Ces contrôles techniques ne mesurent pas la pertinence sur de nouvelles requêtes A1. La suggestion de produits complémentaires (F06) reste désactivée faute de preuves suffisantes de coachat. Les prix manquants restent signalés.
+
+### Procédure facultative de validation complète pour le binôme
 
 Le bilan des contrôles et les limites sont consignés dans [reports/FINAL_VERSION.md](reports/FINAL_VERSION.md).
 Le ZIP final Seller est un artefact privé : ne pas le publier. Il est enregistré sous le nom
 `MarketMind_Seller_Aspects_Final.zip`. Les anciennes empreintes de `reports/day2/audit.json` restent
 historiques ; les deux nouveaux Parquet sont identifiés dans `reports/day2/final_delivery.json`.
 
-Depuis la racine, avec le venv existant et les serveurs arrêtés :
+Depuis la racine, avec l’environnement complet des notebooks, les données B1, les modèles privés et le noyau Jupyter marketmind-ai et les serveurs arrêtés :
 
 ```powershell
-git pull --ff-only origin integration
+git pull --ff-only origin main
 python -u scripts/finalize_project.py
 ```
 
@@ -27,35 +104,6 @@ ou dans Downloads ; sinon utiliser `--seller-zip "chemin_du_zip"`. Aucun téléc
 réentraînement ou modification de l'audit historique. Le bilan local est
 `data/processed/final_validation.json`. Il ne vaut pas validation de la pertinence A1, du cross-selling positif
 ou du parcours navigateur.
-
-## Application commune
-
-La branche `integration` réunit les deux historiques. Elle conserve les fichiers standalone Seller comme référence ; **l'application commune se lance depuis `frontend/`**, pas depuis `frontend/seller/`. Un même serveur FastAPI et les mêmes données servent les deux espaces. La route F08 est enregistrée une seule fois.
-
-### Données locales (ne pas publier les données brutes)
-Les fichiers Parquet historiques Datafiniti (CC BY-NC-SA 4.0, [source](https://www.kaggle.com/datasets/datafiniti/amazon-and-best-buy-electronics), données adaptées) et les modèles restent locaux. Conserver le manifeste et les crédits.
-
-- `data/processed/catalog_A.parquet`, `reviews_A.parquet`, `sentiment_B2.parquet` : données communes.
-- `data/processed/product_insights.parquet`, `aspect_evidence.parquet`, `sentiment_A2_predictions.parquet` : exports privés Seller issus de la même préparation. Ils sont requis pour F08 et le dashboard final ; ne pas les fabriquer. Si aucun export de synthèse ou prédiction Seller n’est présent, seule la synthèse descriptive Customer est disponible, explicitement signalée.
-- `models/customer/tfidf_baseline.joblib`, `sbert_encoder/`, `distilbert_esci/` : artefacts Customer pour recherche/recommandations. Réutiliser les modèles entraînés.
-
-### Lancement sous Windows
-Depuis la racine, environnement Python existant activé (Python 3.11 ; dépendances déjà préparées par les deux membres). Ne pas réinstaller tous les modèles. Node.js 22.12+ / 24 recommandé.
-
-Terminal 1 :
-```powershell
-python -m uvicorn backend.main:app --host 127.0.0.1 --port 8001
-```
-
-Terminal 2 :
-```powershell
-cd frontend
-npm ci
-npm run build
-npm run dev
-```
-
-Ouvrir http://127.0.0.1:5173/ : navigation Client / Vendeur. OpenAPI : http://127.0.0.1:8001/docs.
 
 ### Tests (depuis la racine, le serveur actif pour les tests HTTP)
 ```powershell
@@ -78,13 +126,6 @@ python scripts/evaluate_a1.py --evaluate --annotation-ref "$ref"
 ```
 Le fichier privé `data/processed/a1_evaluation.json` contient les mesures calculées sur A1,
 sans réglage des modèles ni invention de jugements. En l'absence de ce corpus, ne pas les déclarer.
-
-## État et limites
-- F01–F05 et F07 sont implémentées. F08 est raccordée au chargeur Seller ; les sorties locales communiquées par Hafssa sur l'intégration (14/14 checks HTTP historiques, 4/4 tests dashboard) confirment `source=seller` avec les exports privés. Le parcours interactif complet et la nouvelle validation étendue restent à exécuter.
-- F06 : état indisponible transparent (pas de preuve de co-achat et classe C insuffisamment fiable). Aucune relation de complémentarité inventée.
-- A1 authentique, jugements indépendants, métriques sur A1 et validation complète de bout en bout restent à terminer. Les compilations frontend des révisions d'intégration précédentes ont réussi et les captures locales montrent les deux espaces. Le notebook 03 contient les parcours Customer et Seller ; la copie exécutée est produite localement par le script final.
-- Les prix, images et descriptions absents du catalogue ne sont pas inventés.
-- Les branches `customer` et `seller` restent intactes ; intégrer dans `main` seulement après tests et revue commune.
 
 ### Photos du catalogue dans l'interface
 Le corpus A historisé ne fournit aucune image dans `image_url` (20 valeurs manquantes sur 20). Le frontend indique clairement cette absence avec un pictogramme lié au type de produit, sans le présenter comme une photo. Si une image correctement identifiée et autorisée est disponible, la placer dans `frontend/public/product-images/` et renseigner `frontend/public/product-images.json` avec une entrée par identifiant exact du catalogue :
