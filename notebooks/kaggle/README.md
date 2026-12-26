@@ -1,12 +1,12 @@
 # MarketMind AI · Seller sur Kaggle
 
-TOHANI Marwa et Hafssa Bouchbouk · ENSA Béni Mellal · NLP & Text Mining
+Marwa TOHANI et Hafssa BOUCHBOUK · ENSA Béni Mellal · NLP & Text Mining
 
-Ces trois notebooks autonomes suivent les exports [Customer a6237a7](https://github.com/Hafssa-creater/MarketMind-AI/blob/a6237a7bf3bbe2c88259b80d11c73858dd6cfaa9/data/manifest.json). Ils utilisent Datafiniti à la place du scénario Amazon Reviews de scripts/seller_j1.py. Ne pas exécuter ce dernier pour ces fichiers. Ce sont des notebooks de travail. Le notebook académique devra reprendre les résultats réellement obtenus et leur interprétation.
+Ces trois notebooks utilisent les exports [Customer a6237a7](https://github.com/Hafssa-creater/MarketMind-AI/blob/a6237a7bf3bbe2c88259b80d11c73858dd6cfaa9/data/manifest.json). Ils utilisent Datafiniti à la place du scénario Amazon Reviews de scripts/seller_j1.py. Ne pas exécuter ce dernier pour ces fichiers. Les résultats des expériences finales sont présentés dans `notebooks/02_seller.ipynb`.
 
 ## 1. Préparer une entrée privée
 
-Télécharger chaque fichier .ipynb depuis la branche seller avec le bouton de téléchargement du fichier brut. Importer chaque notebook séparément dans Kaggle. Conserver les notebooks, les données et les sorties en privé. Ne joindre qu’un exemplaire de chaque fichier. Les noms des dossiers peuvent changer.
+Télécharger chaque fichier .ipynb depuis la branche main avec le bouton de téléchargement du fichier brut. Importer chaque notebook séparément dans Kaggle. Conserver les notebooks, les données et les sorties en privé. Ne joindre qu’un exemplaire de chaque fichier. Les noms des dossiers peuvent changer.
 
 | Fichier attendu | Contenu indiqué dans le manifeste |
 |---|---|
