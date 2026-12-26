@@ -1,18 +1,18 @@
 # MarketMind AI V2 — Version intégrée, livraison du 26 décembre 2026
 
-## Portée de cette version
+**Marwa TOHANI et Hafssa BOUCHBOUK** · ENSA Béni Mellal
 
-- Les branches Customer et Seller ne sont pas modifiées ; cette finalisation est portée par integration.
-- Aucun modèle réentraîné, aucune donnée brute ni export privé ajouté à Git.
-- La livraison finale Seller est référencée par `reports/day2/final_delivery.json`, distinct de l'audit historique. Le ZIP transmis a été lu et ses deux SHA-256 vérifiés. Sur cet environnement, 20 produits, 3 045 avis, 1 951 preuves, 71/71 extraits et 176/176 agrégats concordent. 70 extraits sur 71 apparaissent dans la liste d'approbation historique ; le dernier n'est pas déclaré approuvé sur cette seule base. Aucun extrait brut nouvellement publié.
-- Onze tests unitaires de validation (7 intégrité Seller et 4 jugements A1 ; fixtures artificielles réservées aux tests) ont réussi. Ils ne remplacent pas les tests avec les corpus privés. Les tests HTTP historiques 14/14 et dashboard 4/4 ont été communiqués avant cette livraison ; le contrôle étendu suivant a été bloqué par l'ancienne empreinte. Ces contrôles ont ensuite été exécutés sur le poste de Hafssa avec les corpus et modèles privés ; les résultats sont consignés ci-dessous. Le premier environnement de préparation ne disposait pas des modèles privés ni des dépendances npm en cache.
-- Le notebook commun 03 contient désormais les parcours Customer, sans sorties d'illustration inventées. Le script de validation produit une copie effectivement exécutée, privée, dans data/processed/.
-- La version n'est pas une validation de toutes les exigences scientifiques : A1 authentique et jugements indépendants restent nécessaires pour mesurer la recherche sur A. Un outil prépare les jugements et évalue le catalogue complet sans réentraînement. F06 affiche son indisponibilité : le modèle ESCI n'a identifié aucun vrai C au test et les données n'ont pas de preuve de co-achat.
-- La vérification visuelle des références photo, des droits de réutilisation et le parcours React demeurent des étapes humaines. Les prix absents restent non renseignés. Aucune nouvelle autorisation ni métrique n'est supposée.
+## Version finale
 
-## Résultats de la validation automatique locale — 26 décembre 2026
+Nous avons intégré les deux espaces sans réentraîner les modèles ni publier les corpus privés. Les branches Customer et Seller ont été conservées. Le ZIP final Seller contient les deux exports corrigés ; leurs empreintes sont dans `reports/day2/final_delivery.json`, séparément de l'audit du 20 décembre.
 
-Journal d'exécution communiqué par Hafssa depuis son environnement Windows après la procédure de finalisation, à la suite du commit de code `fe69e3d` sur `integration`. Le SHA exact du HEAD local n'est pas inclus dans le journal transmis ; le bilan JSON local permet de le retrouver. Les mesures ci-dessous sont les sorties réelles communiquées, non des résultats simulés.
+La vérification de cette livraison a confirmé les correspondances entre les 20 produits et les 3 045 avis : 1 951 lignes de preuves, 71 extraits et 176 groupes. Parmi les 71 extraits, 70 figurent dans la liste d'approbation précédente ; le dernier reste à confirmer. Les onze tests unitaires initiaux (sept intégrité Seller, quatre jugements A1) ont réussi avec des données de test.
+
+Avant la livraison finale, 14 contrôles HTTP et quatre tests dashboard avaient réussi. Le contrôle étendu avait ensuite détecté une différence d'empreinte. Après remplacement des fichiers, les tests ont pu être relancés sur le PC de Hafssa.
+
+## Résultats des tests du 26 décembre 2026
+
+Les résultats ci-dessous proviennent de l'exécution locale sous Windows après le commit `fe69e3d` sur la branche integration. Le commit exact est enregistré dans le bilan local.
 
 | Contrôle | Résultat observé |
 |---|---|
@@ -29,14 +29,14 @@ Les 3 045 sentiments prédits sont répartis en 2 800 positifs, 120 neutres et 1
 
 Le bilan machine est conservé localement dans `data/processed/final_validation.json`. Le notebook exécuté et les données restent privés : ne pas les publier dans Git.
 
-**Conclusion : validation automatique technique réussie.** Cette réussite ne certifie pas la pertinence scientifique sur A1, ne valide pas un cross-selling positif F06 et ne remplace pas le parcours interactif (F04 notamment) ni la vérification visuelle des photos. Les labels prédits pendant les tests de recherche ne constituent pas des jugements indépendants. Les limites scientifiques restent explicites.
+**Bilan :** les tests automatiques ont réussi. Il reste à mesurer la pertinence sur de nouvelles requêtes A1, à vérifier le parcours React et les photos. F06 n'a pas pu être validée : aucun vrai complément (classe C) n'a été identifié par DistilBERT sur le test et le catalogue ne contient pas de données de co-achat.
 
 ## Exécution finale sur le poste du binôme
 
 Arrêter les anciens serveurs (Ctrl+C), activer le venv existant, se placer à la racine de MarketMind-AI. Copier le ZIP final reçu de Seller à la racine (ou conserver son nom dans Downloads). Puis :
 
 ```powershell
-git pull --ff-only origin integration
+git pull --ff-only origin main
 python -u scripts/finalize_project.py
 ```
 
@@ -52,4 +52,4 @@ Après validation automatique, lancer les deux terminaux habituels et vérifier 
 6. Aller dans l'espace vendeur, filtrer par produit/sentiment/date, consulter les suggestions et exporter le CSV.
 7. Vérifier le responsive et conserver des captures réelles pour le rapport.
 
-Ne déclarer la validation fonctionnelle finale qu'après réussite réelle. Fusion vers main uniquement après accord du binôme.
+La version intégrée est disponible sur `main`. Les vérifications visuelles restent à confirmer.
