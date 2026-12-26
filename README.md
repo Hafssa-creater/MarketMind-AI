@@ -79,10 +79,6 @@ Pour les lancements suivants, seules les commandes Uvicorn et `npm run dev` sont
 - **Données indisponibles** — contrôlez les six fichiers, leurs versions et les messages du terminal FastAPI. Le ZIP Seller final ne contient que deux des six fichiers.
 - **Recherche indisponible** — contrôlez les trois artefacts Customer et les ressources NLTK. Le chargement des modèles est local.
 
-## Validation et limites
-
-Le [bilan du 26 décembre 2026](reports/FINAL_VERSION.md) consigne les 15 tests et les 68 contrôles HTTP réussis sur le poste disposant de tous les modèles. Ces contrôles techniques ne mesurent pas la pertinence sur de nouvelles requêtes A1. La suggestion de produits complémentaires (F06) reste désactivée faute de preuves suffisantes de coachat. Les prix manquants restent signalés.
-
 ### Procédure facultative de validation complète pour le binôme
 
 Le bilan des contrôles et les limites sont consignés dans [reports/FINAL_VERSION.md](reports/FINAL_VERSION.md).
