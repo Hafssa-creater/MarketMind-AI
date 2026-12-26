@@ -1,8 +1,8 @@
 # C-DE08 — Bilan individuel Customer Intelligence
 Date : 17 décembre 2026 — Hafssa — branche customer
 
-## Statut
-Préparation individuelle : bilan établi, GO commun non accordé.
+## Préparation technique
+État de la préparation Customer au 17 décembre : la validation commune était encore en attente.
 - C-DE01 diagnostic : validé précédemment (Windows, Python 3.11.9, GPU NVIDIA T1200 4 Go ; Colab T4 testé).
 - C-DE02 environnement Python : validé précédemment ; nbclient 0.11.0 et nbformat 5.11.1 installés ensuite pour l'exécution en terminal, dépendances à harmoniser.
 - C-DE03 infrastructure : partielle ; FastAPI testé, GitHub privé et branches opérationnelles. Frontend React/Vite/Tailwind bloqué par SSL npm lors des tentatives locales. Script setup.ps1 non finalisé.
@@ -11,7 +11,7 @@ Préparation individuelle : bilan établi, GO commun non accordé.
 - C-DE06 B1 : validée pour le périmètre et les contrôles réalisés (commit 1ac4c56, manifeste et notebook exécutés).
 - C-DE07 A1 : partielle ; protocole (63b5300) et script (af65a05), test synthétique exécuté localement avec succès selon sortie PowerShell communiquée. Aucune collecte authentique confirmée.
 
-## Résultats observés
+## Résultats
 ESCI : 2 621 288 exemples, 1 814 924 lignes produits. Périmètre US : 1 818 825 exemples, 1 215 854 lignes produits. Jointure référentielle 100 %, aucun doublon de paire, conflit de labels ou label invalide détecté. Descriptions produits US manquantes : 46,86 % ; titres renseignés.
 
 B1 pilote : 2 035 paires, contrôles réussis.
@@ -38,15 +38,15 @@ Depuis la racine, environnement .venv actif, données brutes ESCI disponibles :
 - Test A1 synthétique : python scripts/prepare_a1.py --smoke, avec fichier data/raw/a1/queries_smoke.txt.
 - A1 authentique : après collecte volontaire réelle et catégorie confirmée, python scripts/prepare_a1.py --category "<catégorie confirmée>", avec data/raw/a1/queries.txt. Vérifier et documenter le nombre réel et la provenance, et compléter les contrôles A/B et les jugements avant évaluation.
 
-## Réserves et prochaine décision commune
+## Points à vérifier à cette date
 - Vérifier Seller : environnement, droits Reviews 2023, catalogue pilote A (schéma et empreinte identiques sur les deux PC), B2/A2 et audit de séparation. Au moment du bilan, data/manifest.json et notebooks/02_seller.ipynb non retrouvés sur la branche seller via GitHub ; cela ne prouve pas l'absence de travaux locaux.
 - Confirmer catégorie, audit indépendant A/B, plan de collecte A1 (10 pilote, 50 cible), qrels et gel avant inférence.
 - Initialiser et tester le frontend commun sans désactiver TLS ; confirmer ELMo isolé et couverture académique avec le professeur.
 - Harmoniser les dépendances et le setup, vérifier les éventuelles modifications locales sauvegardées dans un stash avant intégration.
-- Publier le bilan commun GO/NO-GO dans la discussion 00. Aucun entraînement NLP ni fonctionnalité F01–F08 ne sont déclarés réalisés à ce stade.
+- Faire le point avec le binôme avant de lancer l'entraînement. Aucun entraînement NLP ni fonctionnalité F01–F08 ne sont déclarés réalisés à ce stade.
 
 ## Complément — C2 à C4 (17 décembre 2026)
-Résultats des sorties PowerShell communiquées par Hafssa, sans réexécution des tests.
+Résultats relevés dans le terminal PowerShell de Hafssa ; les tests n'ont pas été relancés pour ce bilan.
 
 | Bloc | Fichiers / commits | Résultat |
 |---|---|---|
@@ -60,7 +60,7 @@ Gensim : 0,04 s sur exemples artificiels. SBERT : chargement et encodage 3,55 s 
 Le GO commun reste non confirmé. Les tests techniques ne démontrent ni les performances ESCI ni l'achèvement de F01–F08. Priorité après GO : exécuter la baseline C2 sur B1, documenter les métriques et erreurs dans le notebook 01, puis réaliser les expériences C4 sur des splits comparables. Aucun nouveau script de vérification nécessaire à ce stade.
 
 ## Adaptation de la coordination — 17 décembre 2026
-À la demande de Hafssa, poursuivre Customer Intelligence de manière autonome : la collègue travaille désormais dans un autre projet. Conserver les contrats V2 et la possibilité d'une intégration ultérieure.
+À cette étape, Hafssa poursuit les expériences Customer séparément. Les formats de données et d'API communs sont conservés pour l'intégration.
 
 Décision de préparation individuelle : CUSTOMER-B1-LOCAL-20261217 (GO limité aux expérimentations B1). Cette décision ne constitue ni un GO commun, ni une validation du professeur. Elle adapte le séquencement V2 pour ne pas bloquer B1 en l'absence d'artefacts Seller. Justification : B1 réel et empreinte vérifiés, séparation des groupes de requêtes, prétraitement et TF-IDF testés, bibliothèques disponibles. Aucun corpus A utilisé pour ajuster les modèles. Sélection sur validation ; résultats de test à conserver sans réglage ultérieur.
 
@@ -69,8 +69,8 @@ Hafssa préparera un catalogue pilote et des avis réels Reviews 2023 si les con
 Prochaine action : lancer C2 avec python scripts/train_customer_baselines.py --train --go-ref CUSTOMER-B1-LOCAL-20261217 ; consigner les métriques réellement obtenues.
 
 
-## Audit de clôture Customer et intégration — 25 décembre 2026
-Périmètre audité : commit `d669c2c` de la branche integration, guides V2, cahier des charges original, rapports déposés et exécutions PowerShell/captures transmises par Hafssa. Il s'agit d'une revue documentaire et de code, pas d'une réexécution des entraînements ni d'une inspection directe des fichiers privés de son PC.
+## Bilan Customer et intégration — 25 décembre 2026
+Bilan établi à partir du commit `d669c2c` (integration), des guides V2, du cahier des charges, des rapports, des tests et captures de Hafssa. Les entraînements n'ont pas été relancés.
 
 ### Fonctionnalités
 | ID | État et preuve |
