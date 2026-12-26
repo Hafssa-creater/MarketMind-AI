@@ -28,3 +28,6 @@ models/
 *.log
 # Liens d'images issus du CSV local (artefact applicatif non publié)
 frontend/public/product-image-links.json
+
+# Livraison privée Seller (archive à ne jamais versionner)
+MarketMind_Seller_Aspects_Final.zip

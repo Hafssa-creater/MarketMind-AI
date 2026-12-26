@@ -8,6 +8,7 @@ import re
 from typing import Literal
 import pandas as pd
 from fastapi import APIRouter, HTTPException
+from backend.common.seller_delivery import validate_release
 
 DATA = Path(__file__).resolve().parents[2] / "data/processed"
 router = APIRouter(prefix="/api/seller", tags=["Seller"])
@@ -49,11 +50,13 @@ def suggestions(title, info):
 
 @lru_cache(maxsize=1)
 def load():
+    # Validation scientifique et technique au chargement initial (mis en cache).
+    validate_release(DATA.parents[1])
     def read(name):
         return pd.read_parquet(DATA / (name+".parquet"))
-    cat = read("catalog_A").set_index("product_id",verify_integrity=True)
+    cat = read("catalog_A").set_index("product_id")
     pred = read("sentiment_A2_predictions")
-    info = read("product_insights").set_index("product_id",verify_integrity=True)
+    info = read("product_insights").set_index("product_id")
     if not pred.review_id.is_unique or not set(pred.product_id)<=set(cat.index) or set(info.index)!=set(cat.index):
         raise ValueError("Jointure invalide")
     products, details = [], {}
@@ -75,7 +78,7 @@ def snapshot():
     try:
         return load()
     except (OSError,ValueError,KeyError) as exc:
-        raise HTTPException(503,"Vérifier les trois exports Seller dans data/processed.") from exc
+        raise HTTPException(503,"Vérifier le catalogue, les avis et la livraison Seller finale dans data/processed.") from exc
 
 @fallback.get("/{product_id}/insights")
 def insights(product_id:str):

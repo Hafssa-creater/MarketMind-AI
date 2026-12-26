@@ -109,11 +109,12 @@ function externalPhotoCandidates(p, photoLinks, limit = maxExternalAttempts) {
   }
   return result;
 }
-// Les deux anomalies observées dans le catalogue nécessitent un choix visuel.
+// Les anomalies observées dans le catalogue nécessitent un choix visuel.
 function photoConcern(p) {
   const title = (p.title || "").trim().toLowerCase();
   if (title === "alpine") return "Titre trop générique : la marque et le modèle exact sont à vérifier.";
   if (title === "bowers & wilkins p7 wired over ear headphones") return "Une référence source montre seulement un câble : vérifier le casque complet.";
+  if (title === "flipside 300 backpack (black)") return "Une référence source affiche une image d’attente : vérifier le sac exact.";
   return "";
 }
 const reviewStorage = "marketmind-photo-review-v1";
@@ -299,7 +300,7 @@ export default function CustomerPage() {
     const controller = new AbortController();
     setRecommendations([]); setBusy(true); setError(""); setMessage("");
     api("/recommendations",{favorite_ids:favorites,limit:6},controller.signal)
-      .then(data => { setRecommendations(data.items); setMessage(data.message || ""); })
+      .then(data => { if (!controller.signal.aborted) { setRecommendations(data.items); setMessage(data.message || ""); } })
       .catch(e => { if (!controller.signal.aborted) setError(e.message); })
       .finally(() => { if (!controller.signal.aborted) setBusy(false); });
     return () => controller.abort();
@@ -410,11 +411,11 @@ export default function CustomerPage() {
       <div className="detail-meta"><span>Note : {detail.average_rating?.toFixed(2) || "—"}/5</span><span>{fmt(detail.rating_number)} avis</span><span>Prix : {price(detail)}</span></div>
       <dl className="specs">{Object.entries(details(detail)).map(([k,v])=><div key={k}><dt>{k==="brand" && detail.title.trim().toLowerCase()==="alpine" ? "Marque source (à vérifier)" : k}</dt><dd>{String(v)}</dd></div>)}</dl>
       {detailBusy && <p role="status">Analyse des avis…</p>}{detailError && <p role="alert" className="notice error">{detailError}</p>}
-      {insights && <section className="insight-panel"><p className="eyebrow">Analyse de {fmt(insights.review_count)} avis</p><h3>{insights.source==="seller"?"Insights Seller":"Synthèse descriptive des avis"}</h3><p className="muted text-sm">{insights.method}</p>
+      {insights && <section className="insight-panel"><p className="eyebrow">Analyse de {fmt(insights.review_count)} avis</p><h3>{insights.source==="seller"?"Insights Seller":"Synthèse descriptive des avis"}</h3><p className="muted text-sm">{insights.source==="seller"?"Distribution des sentiments prédits, et indices d’aspects extraits des avis.":insights.method}</p>
         <div style={{width:"100%",height:200}}><ResponsiveContainer><BarChart data={Object.entries(insights.sentiment_counts || {}).map(([name,count])=>({name,count}))}><XAxis dataKey="name"/><YAxis allowDecimals={false}/><Tooltip/><Bar dataKey="count" fill="#167b79" radius={[5,5,0,0]}/></BarChart></ResponsiveContainer></div>
         <Terms title={insights.source==="seller"?"Aspects positifs":"Termes fréquents des avis 4–5 étoiles"} items={insights.positive_aspects}/><Terms title={insights.source==="seller"?"Aspects négatifs":"Termes fréquents des avis 1–2 étoiles"} items={insights.negative_aspects}/><Terms title="Mots-clés" items={insights.keywords}/>
         {Array.isArray(insights.evidence) && insights.evidence.length>0 && <section className="review-evidence">
-          <h4>Extraits d'avis vérifiés par Seller</h4>
+          <h4>Extraits d’avis associés aux aspects Seller</h4>
           {insights.evidence.map((e,i)=><blockquote key={e.review_id+"-"+i} lang="en"><strong>{e.aspect} · {e.polarity==="positive"?"positif":"négatif"}</strong><p>{e.excerpt}</p></blockquote>)}
         </section>}
         {insights.warning && <p className="notice">{insights.warning}</p>}

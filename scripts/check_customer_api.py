@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 import os
+import sys
 from pathlib import Path
 from urllib.parse import quote
 from urllib.error import HTTPError, URLError
@@ -14,6 +15,9 @@ BASE_URL = os.getenv("MARKETMIND_API_URL", "http://127.0.0.1:8001").rstrip("/")
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from backend.common.seller_delivery import validate_release
+
 HTTP_CHECKS = 0
 
 
@@ -50,20 +54,14 @@ def check_file(relative, expected):
 
 def check_data():
     manifest = json.loads((ROOT / "data/manifest.json").read_text(encoding="utf-8"))
-    audit = json.loads((ROOT / "reports/day2/audit.json").read_text(encoding="utf-8"))
     check_file(manifest["B1"]["path"], manifest["B1"]["sha256"])
     exports = manifest["datafiniti_fallback"]["exports"]
     for name in ("catalog_A.parquet", "reviews_A.parquet", "sentiment_B2.parquet"):
         check_file(exports[name]["path"], exports[name]["sha256"])
-    assert audit["catalog_sha256"] == exports["catalog_A.parquet"]["sha256"]
-    for name in ("product_insights.parquet", "sentiment_A2_predictions.parquet"):
-        check_file("data/processed/" + name, audit["sha256"][name])
-    # L'artefact d'annotation des aspects n'est pas indispensable à l'API.
-    evidence = ROOT / "data/processed/aspect_evidence.parquet"
-    if evidence.is_file():
-        check_file("data/processed/" + evidence.name, audit["sha256"][evidence.name])
-    else:
-        print("NOTE : aspect_evidence.parquet absent ; requis pour reproduire l'audit des extraits, pas pour l'API.")
+    # L'ancien audit reste inchangé ; la référence finale et la jointure locale
+    # sont contrôlées avant les requêtes HTTP.
+    seller = validate_release(ROOT)
+    print("SELLER FINAL : SHA-256 et jointures OK :", seller, flush=True)
     return manifest
 
 

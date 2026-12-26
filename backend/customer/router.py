@@ -117,7 +117,7 @@ def search(request: SearchRequest):
                 for start in range(0, len(texts), 8):
                     batch = texts[start:start + 8]
                     inputs = tokenizer([request.query] * len(batch), batch,
-                                       padding=True, truncation="only_second",
+                                       padding=True, truncation=True,
                                        max_length=128, return_tensors="pt")
                     probabilities = model(**inputs).logits.softmax(dim=1)
                     confidence, labels = probabilities.max(dim=1)

@@ -1,0 +1,22 @@
+{
+  "version": "seller-final-2026-12-26",
+  "source": "Archive MarketMind_Seller_Aspects_Final.zip transmise par la responsable Seller, déclarée finale dans son message du 26 décembre 2026.",
+  "note": "Référence distincte de audit.json (historique conservé). Cohérence de l'archive contrôlée, rapprochement avec les avis et prédictions locales exigé au moment de l'installation. Aucune nouvelle performance de modèle n'est déclarée.",
+  "archive_sha256": "3e60e3a0c5c354c10322e937776e6213a1e4d484d329d882917d7296708f7db3",
+  "sha256": {
+    "product_insights.parquet": "b1423db00ed5d4a14f5a3bc307dc32a452e3924ec9948bdfaccfd8270baad519",
+    "aspect_evidence.parquet": "6e77067dcd99bd8df82d872ec4ad358fe6e767136f1b09d96b671208ef77bd09"
+  },
+  "archive_checks": {
+    "products": 20,
+    "reviews": 3045,
+    "sentiments": {"positive": 2800, "neutral": 120, "negative": 125},
+    "aspect_rows": 1951,
+    "aspect_reviews": 1369,
+    "aspect_products": 18,
+    "selected_excerpts": 71,
+    "aspect_groups": 176,
+    "selected_excerpts_in_historical_approved_list": 70
+  },
+  "approval_note": "71 extraits concordent avec les preuves finales. 70 figurent dans la liste approved.json historique ; 1 n'y figure pas. La livraison finale est déclarée par Seller, mais cette comparaison ne prouve pas une nouvelle revue humaine de cet extrait."
+}
